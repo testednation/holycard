@@ -1,0 +1,6 @@
+{
+  "name": "Siddur Press — Bracha Card Studio",
+  "description": "Letter-size printable Bracha card generator for Birkot HaShachar and Kriat Shema with Ashkenaz, Sefard, and Sephardic (Edot HaMizrach) nusach options, Hebrew typography, and visual layout customization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
