@@ -90,6 +90,9 @@ export const DEFAULT_MISHEBERACH_CONFIG: MiSheberachCardConfig = {
   nusach: 'ashkenaz',
   divineName: 'double_yud',
   languageMode: 'hebrew_titles',
+  translationLanguages: [],
+  showTransliteration: false,
+  transliterationStyle: 'sephardi',
   occasion: 'all_occasions',
   nameStyle: 'ploni',
   customNames: {
@@ -123,6 +126,7 @@ export const DEFAULT_MISHEBERACH_CONFIG: MiSheberachCardConfig = {
   headingScale: 1.0,
   lineHeight: 1.4,
   letterSpacingEm: 0,
+  auxFontScale: 0.78,
   showNikud: true,
   emphasizeOpeningWords: true,
   textAlign: 'right',

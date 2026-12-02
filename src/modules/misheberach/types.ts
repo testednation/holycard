@@ -14,6 +14,7 @@ import {
   PrintSides,
   TextAlignMode,
 } from '../../types/card';
+import { TranslationLanguage, TransliterationStyle } from '../../data/languages';
 
 export type MiSheberachOccasion = 'all_occasions' | 'shabbat' | 'yom_tov' | 'weekday';
 
@@ -58,6 +59,9 @@ export interface MiSheberachCardConfig {
   nusach: Nusach;
   divineName: DivineNameFormat;
   languageMode: LanguageMode;
+  translationLanguages: TranslationLanguage[];
+  showTransliteration: boolean;
+  transliterationStyle: TransliterationStyle;
   occasion: MiSheberachOccasion;
   nameStyle: NamePlaceholderStyle;
   customNames: MiSheberachCustomNames;
@@ -81,6 +85,7 @@ export interface MiSheberachCardConfig {
   headingScale: number;
   lineHeight: number;
   letterSpacingEm: number;
+  auxFontScale: number;
   showNikud: boolean;
   emphasizeOpeningWords: boolean;
   textAlign: TextAlignMode;

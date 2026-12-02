@@ -1,7 +1,14 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { CardBorderFrame, CardEmblem, SectionDivider } from '../../components/CardOrnaments';
+import { PrayerAuxLines } from '../../components/PrayerAuxLines';
+import { TranslationLanguage } from '../../data/languages';
 import { NUSACH_META, stripNikud } from '../../data/liturgy';
 import { getFontFamily } from '../../data/presets';
+import {
+  translateByKey,
+  translateEshetChayilVerse,
+  translateShalomStanza,
+} from '../../data/translations';
 import {
   ESHET_CHAYIL_VERSES,
   getShabbatDayKiddush,
@@ -109,9 +116,22 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
   const hasYomTovDay = config.sections.yomTovDayKiddush && isOnPage('yomTovDayKiddush');
   const hasTableBlessings = config.sections.tableBlessings && isOnPage('tableBlessings');
 
+  const activeTranslationLangs: TranslationLanguage[] =
+    (config.translationLanguages && config.translationLanguages.length > 0)
+      ? config.translationLanguages
+      : config.languageMode === 'hebrew_english'
+      ? ['en']
+      : [];
+  const primaryTitleLang: TranslationLanguage = activeTranslationLangs[0] ?? 'en';
   const showEnglishTitles =
-    config.languageMode === 'hebrew_titles' || config.languageMode === 'hebrew_english';
-  const showEnglishBody = config.languageMode === 'hebrew_english';
+    config.languageMode === 'hebrew_titles' ||
+    config.languageMode === 'hebrew_english' ||
+    activeTranslationLangs.length > 0;
+  const showEnglishBody = activeTranslationLangs.length > 0;
+  const showTranslit = Boolean(config.showTransliteration);
+  const translitStyle = config.transliterationStyle ?? 'sephardi';
+  const auxFontScale = config.auxFontScale ?? 0.78;
+  const hasAnyAux = showTranslit || showEnglishBody;
 
   const hScale = config.headingScale ?? 1;
   const letterSpacingEm = config.letterSpacingEm ?? 0;
@@ -289,6 +309,9 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
       : defaultMainTitle;
 
   const englishSubtitle = (() => {
+    if (primaryTitleLang !== 'en') {
+      return `${translateByKey('sub_kiddush', primaryTitleLang, 'Shabbat & Yom Tov Kiddush')} · ${nusachMeta.label}`;
+    }
     const parts: string[] = [];
     if (hasShalom) parts.push('Shalom Aleichem');
     if (hasEshet) parts.push('Eshet Chayil');
@@ -370,21 +393,37 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
     </div>
   );
 
+  const renderAux = (
+    hebrewSource: string | undefined,
+    englishText: string | undefined,
+    opts?: {
+      translationKey?: string;
+      customTranslator?: (lang: TranslationLanguage) => string;
+      accentColor?: string;
+      compact?: boolean;
+    }
+  ) => (
+    <PrayerAuxLines
+      hebrewSource={hebrewSource}
+      englishText={englishText}
+      translationKey={opts?.translationKey}
+      customTranslator={opts?.customTranslator}
+      showTransliteration={showTranslit}
+      transliterationStyle={translitStyle}
+      translationLanguages={activeTranslationLangs}
+      fontSizePt={config.fontSizePt}
+      auxFontScale={auxFontScale}
+      mutedColor={config.colors.mutedColor}
+      accentColor={opts?.accentColor}
+      compact={opts?.compact ?? true}
+    />
+  );
+
   const renderEnglishLine = (text: string, className = 'mt-0.5') =>
     showEnglishBody ? (
-      <p
-        dir="ltr"
-        className={`${className} text-left`}
-        style={{
-          fontFamily: 'var(--font-latin-card)',
-          color: config.colors.mutedColor,
-          fontSize: `${Math.max(6.8, Math.round(config.fontSizePt * 0.72 * 10) / 10)}pt`,
-          lineHeight: 1.35,
-          letterSpacing: 'normal',
-        }}
-      >
-        {text}
-      </p>
+      <div className={className}>
+        {renderAux(undefined, text, { compact: true })}
+      </div>
     ) : null;
 
   const shalomFont = hasShalom ? resolveParagraphFont('shalom_aleichem') : bodyFont;
@@ -407,17 +446,20 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
     >
       {renderZoneHeader(
         shalomData.hebrewTitle,
-        shalomData.englishTitle,
+        translateByKey('title_shalom_aleichem', primaryTitleLang, shalomData.englishTitle),
         songsPalette,
         shalomData.repeatNoteHebrew
       )}
       <div className="space-y-1">
-        {shalomData.stanzas.map((stanza) => (
+        {shalomData.stanzas.map((stanza, idx) => (
           <div key={stanza.id}>
             <p style={{ fontFamily: shalomFont, textAlign: config.textAlign }}>
               {renderStyledHebrew(stanza.hebrew, songsPalette.title)}
             </p>
-            {renderEnglishLine(stanza.english)}
+            {renderAux(stanza.hebrew, stanza.english, {
+              customTranslator: (lang) => translateShalomStanza(idx, lang, stanza.english),
+              accentColor: songsPalette.title,
+            })}
           </div>
         ))}
         <div
@@ -433,7 +475,9 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
           >
             {fmt(shalomData.closingVersesHebrew)}
           </p>
-          {renderEnglishLine(shalomData.closingVersesEnglish)}
+          {renderAux(shalomData.closingVersesHebrew, shalomData.closingVersesEnglish, {
+            accentColor: songsPalette.title,
+          })}
         </div>
       </div>
     </section>
@@ -449,15 +493,19 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
         border: `1px solid ${songsPalette.border}`,
       }}
     >
-      {renderZoneHeader('אֵשֶׁת חַיִל', 'Eshet Chayil · Proverbs 31:10–31', songsPalette)}
+      {renderZoneHeader(
+        'אֵשֶׁת חַיִל',
+        translateByKey('title_eshet_chayil', primaryTitleLang, 'Eshet Chayil · Proverbs 31:10–31'),
+        songsPalette
+      )}
       <div
         className={
-          config.columnLayout === 'single' && !showEnglishBody
+          config.columnLayout === 'single' && !hasAnyAux
             ? 'grid grid-cols-2 gap-x-5 gap-y-0.5'
             : 'space-y-0.5'
         }
       >
-        {ESHET_CHAYIL_VERSES.map((v) => {
+        {ESHET_CHAYIL_VERSES.map((v, idx) => {
           const formatted = fmt(v.hebrew);
           const firstLetter = formatted.slice(0, 1);
           const remainder = formatted.slice(1);
@@ -483,7 +531,10 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
                   formatted
                 )}
               </p>
-              {renderEnglishLine(v.english)}
+              {renderAux(v.hebrew, v.english, {
+                customTranslator: (lang) => translateEshetChayilVerse(idx, lang, v.english),
+                accentColor: songsPalette.title,
+              })}
             </div>
           );
         })}
@@ -503,7 +554,7 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
     >
       {renderZoneHeader(
         shabbatNightData.hebrewTitle,
-        shabbatNightData.englishTitle,
+        translateByKey('title_shabbat_night', primaryTitleLang, shabbatNightData.englishTitle),
         shabbatNightPalette
       )}
       <div className="space-y-1.5">
@@ -522,7 +573,9 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
           )}
           {renderStyledHebrew(shabbatNightData.vayechuluHebrew, shabbatNightPalette.title)}
         </p>
-        {renderEnglishLine(shabbatNightData.vayechuluEnglish)}
+        {renderAux(shabbatNightData.vayechuluHebrew, shabbatNightData.vayechuluEnglish, {
+          accentColor: shabbatNightPalette.title,
+        })}
 
         <div
           className="rounded px-2.5 py-1.5"
@@ -541,13 +594,18 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
             </span>
             <span className="font-semibold">{fmt(shabbatNightData.hagafenHebrew)}</span>
           </p>
-          {renderEnglishLine(shabbatNightData.hagafenEnglish)}
+          {renderAux(shabbatNightData.hagafenHebrew, shabbatNightData.hagafenEnglish, {
+            accentColor: shabbatNightPalette.title,
+          })}
         </div>
 
         <p style={{ fontFamily: shabbatNightFont, textAlign: config.textAlign }}>
           {renderStyledHebrew(shabbatNightData.sanctificationHebrew, shabbatNightPalette.title)}
         </p>
-        {renderEnglishLine(shabbatNightData.sanctificationEnglish)}
+        {renderAux(shabbatNightData.sanctificationHebrew, shabbatNightData.sanctificationEnglish, {
+          translationKey: 'shabbat_night_kiddush',
+          accentColor: shabbatNightPalette.title,
+        })}
       </div>
     </section>
   ) : null;
@@ -564,7 +622,7 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
     >
       {renderZoneHeader(
         shabbatDayData.hebrewTitle,
-        shabbatDayData.englishTitle,
+        translateByKey('title_shabbat_day', primaryTitleLang, shabbatDayData.englishTitle),
         shabbatDayPalette
       )}
       <div className="space-y-1.5">
@@ -573,20 +631,27 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
             <p style={{ fontFamily: shabbatDayFont, textAlign: config.textAlign }}>
               {renderStyledHebrew(shabbatDayData.imTashivHebrew, shabbatDayPalette.title)}
             </p>
-            {renderEnglishLine(shabbatDayData.imTashivEnglish)}
+            {renderAux(shabbatDayData.imTashivHebrew, shabbatDayData.imTashivEnglish, {
+              accentColor: shabbatDayPalette.title,
+            })}
           </div>
         )}
         <div>
           <p style={{ fontFamily: shabbatDayFont, textAlign: config.textAlign }}>
             {renderStyledHebrew(shabbatDayData.veshamruHebrew, shabbatDayPalette.title)}
           </p>
-          {renderEnglishLine(shabbatDayData.veshamruEnglish)}
+          {renderAux(shabbatDayData.veshamruHebrew, shabbatDayData.veshamruEnglish, {
+            accentColor: shabbatDayPalette.title,
+          })}
         </div>
         <div>
           <p style={{ fontFamily: shabbatDayFont, textAlign: config.textAlign }}>
             {renderStyledHebrew(shabbatDayData.zachorHebrew, shabbatDayPalette.title)}
           </p>
-          {renderEnglishLine(shabbatDayData.zachorEnglish)}
+          {renderAux(shabbatDayData.zachorHebrew, shabbatDayData.zachorEnglish, {
+            translationKey: 'shabbat_day_kiddush',
+            accentColor: shabbatDayPalette.title,
+          })}
         </div>
         <div
           className="rounded px-2.5 py-1.5"
@@ -605,7 +670,9 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
             </span>
             <span className="font-semibold">{fmt(shabbatDayData.hagafenHebrew)}</span>
           </p>
-          {renderEnglishLine(shabbatDayData.hagafenEnglish)}
+          {renderAux(shabbatDayData.hagafenHebrew, shabbatDayData.hagafenEnglish, {
+            accentColor: shabbatDayPalette.title,
+          })}
         </div>
       </div>
     </section>
@@ -623,7 +690,7 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
     >
       {renderZoneHeader(
         yomTovNightData.hebrewTitle,
-        yomTovNightData.englishTitle,
+        translateByKey('title_yomtov_night', primaryTitleLang, yomTovNightData.englishTitle),
         yomTovPalette
       )}
       <div className="space-y-1.5">
@@ -654,7 +721,9 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
             </span>
             <span className="font-semibold">{fmt(yomTovNightData.hagafenHebrew)}</span>
           </p>
-          {renderEnglishLine(yomTovNightData.hagafenEnglish)}
+          {renderAux(yomTovNightData.hagafenHebrew, yomTovNightData.hagafenEnglish, {
+            accentColor: yomTovPalette.title,
+          })}
         </div>
 
         <p style={{ fontFamily: yomTovNightFont, textAlign: config.textAlign }}>
@@ -693,21 +762,9 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
                   </span>
                   <span>{fmt(cue.textHebrew)}</span>
                 </p>
-                {showEnglishBody && (
-                  <p
-                    dir="ltr"
-                    className="mt-0.5 text-left"
-                    style={{
-                      fontFamily: 'var(--font-latin-card)',
-                      color: config.colors.mutedColor,
-                      fontSize: `${Math.max(6.4, Math.round(config.fontSizePt * 0.66 * 10) / 10)}pt`,
-                      lineHeight: 1.25,
-                      letterSpacing: 'normal',
-                    }}
-                  >
-                    {cue.labelEnglish} {cue.textEnglish}
-                  </p>
-                )}
+                {renderAux(cue.textHebrew, `${cue.labelEnglish} ${cue.textEnglish}`, {
+                  accentColor: yomTovPalette.title,
+                })}
               </div>
             ))}
           </div>
@@ -719,12 +776,16 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
           </p>
         )}
 
-        {showEnglishBody &&
-          renderEnglishLine(
-            `${yomTovNightData.openingEnglish} ${
-              yomTovNightData.selectedFestivalEnglish ?? '[festival insertion above]'
-            } ${yomTovNightData.closingEnglish}`
-          )}
+        {renderAux(
+          `${yomTovNightData.openingHebrew} ${yomTovNightData.selectedFestivalHebrew ?? ''} ${yomTovNightData.closingHebrew}`,
+          `${yomTovNightData.openingEnglish} ${
+            yomTovNightData.selectedFestivalEnglish ?? ''
+          } ${yomTovNightData.closingEnglish}`,
+          {
+            translationKey: 'yomtov_night_kiddush',
+            accentColor: yomTovPalette.title,
+          }
+        )}
 
         {config.sections.includeShehecheyanu && (
           <div
@@ -740,7 +801,10 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
               </span>
               {fmt(yomTovNightData.shehecheyanuHebrew)}
             </p>
-            {renderEnglishLine(yomTovNightData.shehecheyanuEnglish)}
+            {renderAux(yomTovNightData.shehecheyanuHebrew, yomTovNightData.shehecheyanuEnglish, {
+              translationKey: 'shehecheyanu',
+              accentColor: yomTovPalette.title,
+            })}
           </div>
         )}
       </div>
@@ -757,7 +821,11 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
         border: `1px solid ${yomTovPalette.border}`,
       }}
     >
-      {renderZoneHeader(yomTovDayData.hebrewTitle, yomTovDayData.englishTitle, yomTovPalette)}
+      {renderZoneHeader(
+        yomTovDayData.hebrewTitle,
+        translateByKey('title_yomtov_day', primaryTitleLang, yomTovDayData.englishTitle),
+        yomTovPalette
+      )}
       <div className="space-y-1.5">
         <p
           style={{
@@ -774,15 +842,21 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
             <p style={{ fontFamily: yomTovDayFont, textAlign: config.textAlign }}>
               {renderStyledHebrew(yomTovDayData.shabbatInlinePrefixHebrew, yomTovPalette.title)}
             </p>
-            {yomTovDayData.shabbatInlinePrefixEnglish &&
-              renderEnglishLine(yomTovDayData.shabbatInlinePrefixEnglish)}
+            {renderAux(
+              yomTovDayData.shabbatInlinePrefixHebrew,
+              yomTovDayData.shabbatInlinePrefixEnglish,
+              { accentColor: yomTovPalette.title }
+            )}
           </div>
         )}
         <div>
           <p style={{ fontFamily: yomTovDayFont, textAlign: config.textAlign }}>
             {renderStyledHebrew(yomTovDayData.versesHebrew, yomTovPalette.title)}
           </p>
-          {renderEnglishLine(yomTovDayData.versesEnglish)}
+          {renderAux(yomTovDayData.versesHebrew, yomTovDayData.versesEnglish, {
+            translationKey: 'yomtov_day_kiddush',
+            accentColor: yomTovPalette.title,
+          })}
         </div>
         {yomTovDayData.roshHashanahCueHebrew && (
           <div
@@ -801,8 +875,11 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
             >
               {renderStyledHebrew(yomTovDayData.roshHashanahCueHebrew, yomTovPalette.title)}
             </p>
-            {yomTovDayData.roshHashanahCueEnglish &&
-              renderEnglishLine(yomTovDayData.roshHashanahCueEnglish)}
+            {renderAux(
+              yomTovDayData.roshHashanahCueHebrew,
+              yomTovDayData.roshHashanahCueEnglish,
+              { accentColor: yomTovPalette.title }
+            )}
           </div>
         )}
         <div
@@ -822,7 +899,9 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
             </span>
             <span className="font-semibold">{fmt(yomTovDayData.hagafenHebrew)}</span>
           </p>
-          {renderEnglishLine(yomTovDayData.hagafenEnglish)}
+          {renderAux(yomTovDayData.hagafenHebrew, yomTovDayData.hagafenEnglish, {
+            accentColor: yomTovPalette.title,
+          })}
         </div>
       </div>
     </section>
@@ -842,14 +921,21 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
           border: `1px solid ${sukkahPalette.border}`,
         }}
       >
-        {renderZoneHeader(sukkahData.hebrewTitle, sukkahData.englishTitle, sukkahPalette)}
+        {renderZoneHeader(
+          sukkahData.hebrewTitle,
+          translateByKey('title_sukkah', primaryTitleLang, sukkahData.englishTitle),
+          sukkahPalette
+        )}
         <p
           className="font-semibold"
           style={{ fontFamily: yomTovNightFont, textAlign: config.textAlign }}
         >
           {renderStyledHebrew(sukkahData.hebrewText, sukkahPalette.title)}
         </p>
-        {renderEnglishLine(sukkahData.englishText)}
+        {renderAux(sukkahData.hebrewText, sukkahData.englishText, {
+          translationKey: 'bracha_sukkah',
+          accentColor: sukkahPalette.title,
+        })}
         <p
           className="mt-1"
           style={{
@@ -875,7 +961,11 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
         border: `1px solid ${tablePalette.border}`,
       }}
     >
-      {renderZoneHeader(TABLE_BLESSINGS.hebrewTitle, TABLE_BLESSINGS.englishTitle, tablePalette)}
+      {renderZoneHeader(
+        TABLE_BLESSINGS.hebrewTitle,
+        translateByKey('title_table_blessings', primaryTitleLang, TABLE_BLESSINGS.englishTitle),
+        tablePalette
+      )}
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         <div>
           <p style={{ fontFamily: tableFont, textAlign: 'right' }}>
@@ -887,7 +977,10 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
             </span>
             {fmt(TABLE_BLESSINGS.netilatHebrew)}
           </p>
-          {renderEnglishLine(TABLE_BLESSINGS.netilatEnglish)}
+          {renderAux(TABLE_BLESSINGS.netilatHebrew, TABLE_BLESSINGS.netilatEnglish, {
+            translationKey: 'netilat_yadayim',
+            accentColor: tablePalette.title,
+          })}
         </div>
         <div>
           <p style={{ fontFamily: tableFont, textAlign: 'right' }}>
@@ -899,7 +992,10 @@ export const KiddushCardSheet: React.FC<KiddushCardSheetProps> = ({
             </span>
             {fmt(TABLE_BLESSINGS.hamotziHebrew)}
           </p>
-          {renderEnglishLine(TABLE_BLESSINGS.hamotziEnglish)}
+          {renderAux(TABLE_BLESSINGS.hamotziHebrew, TABLE_BLESSINGS.hamotziEnglish, {
+            translationKey: 'hamotzi',
+            accentColor: tablePalette.title,
+          })}
         </div>
       </div>
     </section>

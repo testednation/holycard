@@ -1,3 +1,5 @@
+import { TranslationLanguage, TransliterationStyle } from '../data/languages';
+
 export type Nusach = 'ashkenaz' | 'sefard' | 'chabad_ari' | 'edot_hamizrach' | 'yemenite';
 
 export type CardScope = 'both' | 'birkot_hashachar' | 'birkot_hatorah' | 'shema';
@@ -135,6 +137,9 @@ export interface CardConfig {
   gender: GenderForm;
   divineName: DivineNameFormat;
   languageMode: LanguageMode;
+  translationLanguages: TranslationLanguage[];
+  showTransliteration: boolean;
+  transliterationStyle: TransliterationStyle;
   sections: SectionToggles;
   showBsd: boolean;
   customHeaderTitle: string;
@@ -151,6 +156,7 @@ export interface CardConfig {
   headingScale: number;
   lineHeight: number;
   letterSpacingEm: number;
+  auxFontScale: number;
   showNikud: boolean;
   emphasizeOpeningWords: boolean;
   enlargeShemaLetters: boolean;

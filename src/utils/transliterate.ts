@@ -1,0 +1,546 @@
+import { TransliterationStyle } from '../data/languages';
+
+// Hebrew Unicode character constants
+const SHVA = '\u05B0';
+const HATAF_SEGOL = '\u05B1';
+const HATAF_PATACH = '\u05B2';
+const HATAF_KAMATZ = '\u05B3';
+const CHIRIK = '\u05B4';
+const TZERE = '\u05B5';
+const SEGOL = '\u05B6';
+const PATACH = '\u05B7';
+const KAMATZ = '\u05B8';
+const CHOLAM = '\u05B9';
+const CHOLAM_HASER = '\u05BA';
+const KUBUTZ = '\u05BB';
+const DAGESH = '\u05BC';
+const SHIN_DOT = '\u05C1';
+const SIN_DOT = '\u05C2';
+const KAMATZ_KATAN = '\u05C7';
+
+const NIKUD_RANGE = /[\u0591-\u05C7]/g;
+
+// Curated high-frequency liturgical dictionary for natural, readable pronunciation
+const SPECIAL_WORDS_SEPHARDI: Record<string, string> = {
+  'יְיָ': 'Adonai',
+  'ה׳': 'Hashem',
+  'לַיְיָ': "la'Adonai",
+  'לַה׳': 'laHashem',
+  'וַיְיָ': "va'Adonai",
+  'בַּיְיָ': "ba'Adonai",
+  'מֵיְיָ': "me'Adonai",
+  'כָּל': 'kol',
+  'וְכָל': "v'chol",
+  'בְּכָל': "b'chol",
+  'לְכָל': "l'chol",
+  'מִכָּל': 'mikol',
+  'בָּרוּךְ': 'Baruch',
+  'אַתָּה': 'atah',
+  'אֱלֹהֵינוּ': 'Eloheinu',
+  'אֱלֹהֵיכֶם': 'Eloheichem',
+  'אֱלֹהֶיךָ': 'Elohecha',
+  'אֱלֹהַי': 'Elohai',
+  'מֶלֶךְ': 'Melech',
+  'הָעוֹלָם': "ha'olam",
+  'יִשְׂרָאֵל': 'Yisrael',
+  'שְׁמַע': 'Shema',
+  'אֶחָד': 'Echad',
+  'אָמֵן': 'Amen',
+  'שַׁבָּת': 'Shabbat',
+  'הַשַּׁבָּת': 'haShabbat',
+  'שָׁלוֹם': 'Shalom',
+  'עֲלֵיכֶם': 'aleichem',
+  'יְרוּשָׁלַיִם': 'Yerushalayim',
+  'אַבְרָהָם': 'Avraham',
+  'יִצְחָק': 'Yitzchak',
+  'יַעֲקֹב': "Ya'akov",
+  'שָׂרָה': 'Sarah',
+  'רִבְקָה': 'Rivkah',
+  'רָחֵל': 'Rachel',
+  'לֵאָה': "Le'ah",
+  'מֹשֶׁה': 'Moshe',
+  'תּוֹרָה': 'Torah',
+  'תּוֹרַת': 'Torat',
+  'הַתּוֹרָה': 'haTorah',
+  'מִצְוָה': 'mitzvah',
+  'מִצְוֹת': 'mitzvot',
+  'בְּמִצְוֹתָיו': "b'mitzvotav",
+  'רְפוּאָה': 'refuah',
+  'שְׁלֵמָה': 'sheleimah',
+  'אֱמֶת': 'Emet',
+  'הַמּוֹצִיא': 'hamotzi',
+  'לֶחֶם': 'lechem',
+  'הָאָרֶץ': "ha'aretz",
+  'פְּרִי': "p'ri",
+  'הַגָּפֶן': 'hagafen',
+  'הַגֶּפֶן': 'hagefen',
+  'שֶׁהֶחֱיָנוּ': 'shehecheyanu',
+  'לֵישֵׁב': 'leishev',
+  'בַּסֻּכָּה': 'basukkah',
+  'סֶלָה': 'selah',
+  'בְּסִיעְתָּא': "b'siyata",
+  'דִּשְׁמַיָּא': 'dishmaya',
+  'פְּלוֹנִי': 'Ploni',
+  'פְּלוֹנִית': 'Plonit',
+  'בֶּן': 'ben',
+  'בַּת': 'bat',
+  'חָכְמָה': 'chochmah',
+  'וְחָכְמָה': 'vechochmah',
+  'עָרְלַת': 'orlat',
+  'אָזְנְךָ': 'oznecha',
+  'גָּדְלוֹ': 'godlo',
+  'קָדְשׁוֹ': 'kodsho',
+  'קָדְשֶׁךָ': 'kodshecha',
+  'קָדְשְׁךָ': 'kodshecha',
+  'בְּקָדְשׁוֹ': "b'kodsho",
+  'וַיְכֻלּוּ': 'Vayechulu',
+  'בְּרֵאשִׁית': "b'reishit",
+};
+
+const SPECIAL_WORDS_ASHKENAZI: Record<string, string> = {
+  'יְיָ': 'Adonoy',
+  'ה׳': 'Hashem',
+  'לַיְיָ': "la'Adonoy",
+  'לַה׳': 'laHashem',
+  'וַיְיָ': "va'Adonoy",
+  'בַּיְיָ': "ba'Adonoy",
+  'מֵיְיָ': "me'Adonoy",
+  'כָּל': 'kol',
+  'וְכָל': "v'chol",
+  'בְּכָל': "b'chol",
+  'לְכָל': "l'chol",
+  'מִכָּל': 'mikol',
+  'בָּרוּךְ': 'Boruch',
+  'אַתָּה': 'atoh',
+  'אֱלֹהֵינוּ': 'Eloheinu',
+  'אֱלֹהֵיכֶם': 'Eloheichem',
+  'אֱלֹהֶיךָ': 'Elohecho',
+  'אֱלֹהַי': 'Elohai',
+  'מֶלֶךְ': 'Melech',
+  'הָעוֹלָם': "ho'olom",
+  'יִשְׂרָאֵל': 'Yisroel',
+  'שְׁמַע': 'Shema',
+  'אֶחָד': 'Echod',
+  'אָמֵן': 'Omein',
+  'שַׁבָּת': 'Shabbos',
+  'הַשַּׁבָּת': 'haShabbos',
+  'שָׁלוֹם': 'Sholom',
+  'עֲלֵיכֶם': 'aleichem',
+  'יְרוּשָׁלַיִם': 'Yerusholayim',
+  'אַבְרָהָם': 'Avrohom',
+  'יִצְחָק': 'Yitzchok',
+  'יַעֲקֹב': "Ya'akov",
+  'שָׂרָה': 'Soroh',
+  'רִבְקָה': 'Rivkoh',
+  'רָחֵל': 'Rochel',
+  'לֵאָה': "Le'oh",
+  'מֹשֶׁה': 'Moshe',
+  'תּוֹרָה': 'Toroh',
+  'תּוֹרַת': 'Toras',
+  'הַתּוֹרָה': 'haToroh',
+  'מִצְוָה': 'mitzvoh',
+  'מִצְוֹת': 'mitzvos',
+  'בְּמִצְוֹתָיו': "b'mitzvosov",
+  'רְפוּאָה': 'refuoh',
+  'שְׁלֵמָה': 'sheleimoh',
+  'אֱמֶת': 'Emes',
+  'הַמּוֹצִיא': 'hamotzi',
+  'לֶחֶם': 'lechem',
+  'הָאָרֶץ': "ho'oretz",
+  'פְּרִי': "p'ri",
+  'הַגָּפֶן': 'hagofen',
+  'הַגֶּפֶן': 'hagefen',
+  'שֶׁהֶחֱיָנוּ': 'shehecheyonu',
+  'לֵישֵׁב': 'leishev',
+  'בַּסֻּכָּה': 'basukkoh',
+  'סֶלָה': 'seloh',
+  'פְּלוֹנִי': 'Ploni',
+  'פְּלוֹנִית': 'Plonis',
+  'בֶּן': 'ben',
+  'בַּת': 'bas',
+  'חָכְמָה': 'chochmoh',
+  'וְחָכְמָה': 'vechochmoh',
+  'עָרְלַת': 'orlas',
+  'אָזְנְךָ': 'oznecho',
+  'גָּדְלוֹ': 'godlo',
+  'קָדְשׁוֹ': 'kodsho',
+  'קָדְשֶׁךָ': 'kodshecho',
+  'קָדְשְׁךָ': 'kodshecho',
+  'בְּקָדְשׁוֹ': "b'kodsho",
+  'וַיְכֻלּוּ': 'Vayechulu',
+  'בְּרֵאשִׁית': "b'reishis",
+};
+
+interface ParsedCluster {
+  base: string;
+  marks: string;
+  hasDagesh: boolean;
+  hasShin: boolean;
+  hasSin: boolean;
+  vowel: string;
+}
+
+const VOWEL_SET = new Set([
+  SHVA,
+  HATAF_SEGOL,
+  HATAF_PATACH,
+  HATAF_KAMATZ,
+  CHIRIK,
+  TZERE,
+  SEGOL,
+  PATACH,
+  KAMATZ,
+  CHOLAM,
+  CHOLAM_HASER,
+  KUBUTZ,
+  KAMATZ_KATAN,
+]);
+
+function parseHebrewWord(word: string): ParsedCluster[] {
+  const clusters: ParsedCluster[] = [];
+  for (let i = 0; i < word.length; i++) {
+    const ch = word[i];
+    const code = ch.charCodeAt(0);
+    if (code >= 0x05d0 && code <= 0x05ea) {
+      clusters.push({
+        base: ch,
+        marks: '',
+        hasDagesh: false,
+        hasShin: false,
+        hasSin: false,
+        vowel: '',
+      });
+    } else if (code >= 0x0591 && code <= 0x05c7 && clusters.length > 0) {
+      const cur = clusters[clusters.length - 1];
+      cur.marks += ch;
+      if (ch === DAGESH) cur.hasDagesh = true;
+      else if (ch === SHIN_DOT) cur.hasShin = true;
+      else if (ch === SIN_DOT) cur.hasSin = true;
+      else if (VOWEL_SET.has(ch)) {
+        // Prefer full vowel over shva if both somehow present
+        if (!cur.vowel || cur.vowel === SHVA) {
+          cur.vowel = ch;
+        }
+      }
+    }
+  }
+  return clusters;
+}
+
+function transliterateConsonant(
+  cluster: ParsedCluster,
+  isAshkenazi: boolean,
+  isFirst: boolean,
+  isLast: boolean
+): string {
+  const { base, hasDagesh, hasSin } = cluster;
+  switch (base) {
+    case 'א':
+      return isFirst || isLast ? '' : "'";
+    case 'ב':
+      return hasDagesh ? 'b' : 'v';
+    case 'ג':
+      return 'g';
+    case 'ד':
+      return 'd';
+    case 'ה':
+      if (isLast && !hasDagesh && !cluster.vowel) return 'h';
+      return 'h';
+    case 'ו':
+      return 'v';
+    case 'ז':
+      return 'z';
+    case 'ח':
+      return 'ch';
+    case 'ט':
+      return 't';
+    case 'י':
+      return 'y';
+    case 'כ':
+    case 'ך':
+      return hasDagesh ? 'k' : 'ch';
+    case 'ל':
+      return 'l';
+    case 'מ':
+    case 'ם':
+      return 'm';
+    case 'נ':
+    case 'ן':
+      return 'n';
+    case 'ס':
+      return 's';
+    case 'ע':
+      return isFirst || isLast ? '' : "'";
+    case 'פ':
+    case 'ף':
+      return hasDagesh ? 'p' : 'f';
+    case 'צ':
+    case 'ץ':
+      return 'tz';
+    case 'ק':
+      return 'k';
+    case 'ר':
+      return 'r';
+    case 'ש':
+      return hasSin ? 's' : 'sh';
+    case 'ת':
+      if (isAshkenazi && !hasDagesh) return 's';
+      return 't';
+    default:
+      return '';
+  }
+}
+
+function transliterateVowel(
+  vowel: string,
+  isAshkenazi: boolean,
+  nextCluster: ParsedCluster | undefined
+): string {
+  switch (vowel) {
+    case PATACH:
+    case HATAF_PATACH:
+      return 'a';
+    case KAMATZ:
+      return isAshkenazi ? 'o' : 'a';
+    case KAMATZ_KATAN:
+    case HATAF_KAMATZ:
+      return 'o';
+    case SEGOL:
+    case HATAF_SEGOL:
+      return 'e';
+    case TZERE:
+      if (nextCluster && nextCluster.base === 'י' && !nextCluster.vowel && !nextCluster.hasDagesh) {
+        return 'ei';
+      }
+      return isAshkenazi ? 'ei' : 'e';
+    case CHIRIK:
+      return 'i';
+    case CHOLAM:
+    case CHOLAM_HASER:
+      return isAshkenazi ? 'o' : 'o';
+    case KUBUTZ:
+      return 'u';
+    default:
+      return '';
+  }
+}
+
+function transliterateWordLatin(rawWord: string, isAshkenazi: boolean): string {
+  // Preserve leading/trailing punctuation
+  const match = rawWord.match(/^([^\u0590-\u05FF׳״]*)([\u0590-\u05FF׳״]+)([^\u0590-\u05FF׳״]*)$/);
+  if (!match) return rawWord;
+
+  const [, prefix, core, suffix] = match;
+
+  // Check exact dictionary match (strip cantillation marks only, keep nikud)
+  const dict = isAshkenazi ? SPECIAL_WORDS_ASHKENAZI : SPECIAL_WORDS_SEPHARDI;
+  const cleanedKey = core.replace(/[\u0591-\u05AF]/g, '');
+  if (dict[cleanedKey]) {
+    return `${prefix}${dict[cleanedKey]}${suffix}`;
+  }
+
+  // Handle maqaf-joined words recursively (e.g., עַל־יְדֵי)
+  if (core.includes('־')) {
+    const parts = core.split('־').map((p) => transliterateWordLatin(p, isAshkenazi));
+    return `${prefix}${parts.join('-')}${suffix}`;
+  }
+
+  const clusters = parseHebrewWord(cleanedKey);
+  if (clusters.length === 0) return rawWord;
+
+  let out = '';
+  for (let i = 0; i < clusters.length; i++) {
+    const c = clusters[i];
+    const prev = i > 0 ? clusters[i - 1] : undefined;
+    const next = i < clusters.length - 1 ? clusters[i + 1] : undefined;
+    const isFirst = i === 0;
+    const isLast = i === clusters.length - 1;
+
+    // Mater lectionis: Vav as Shuruk (וּ) or Cholam Male (וֹ)
+    if (c.base === 'ו' && !isFirst && c.hasDagesh && !c.vowel) {
+      out += 'u';
+      continue;
+    }
+    if (c.base === 'ו' && !isFirst && (c.vowel === CHOLAM || c.vowel === CHOLAM_HASER)) {
+      out += 'o';
+      continue;
+    }
+    // Initial Vav with Shuruk (וּבְ...) = "u"
+    if (c.base === 'ו' && isFirst && c.hasDagesh && !c.vowel) {
+      out += 'u';
+      continue;
+    }
+
+    // Mater lectionis: silent Yud after Chirik, Tzere, or Segol
+    if (
+      c.base === 'י' &&
+      !c.vowel &&
+      !c.hasDagesh &&
+      prev &&
+      (prev.vowel === CHIRIK || prev.vowel === TZERE || prev.vowel === SEGOL)
+    ) {
+      // Already handled in vowel (ei or i)
+      continue;
+    }
+
+    // Final Yud after Kamatz/Patach (e.g., אֱלֹהַי, אֲדֹנָי) -> "i"
+    if (
+      c.base === 'י' &&
+      !c.vowel &&
+      !c.hasDagesh &&
+      prev &&
+      (prev.vowel === PATACH || prev.vowel === KAMATZ)
+    ) {
+      out += 'i';
+      continue;
+    }
+
+    // Silent Yud in plural suffix ָיו (e.g., מִצְוֹתָיו -> av)
+    if (
+      c.base === 'י' &&
+      !c.vowel &&
+      !c.hasDagesh &&
+      prev &&
+      prev.vowel === KAMATZ &&
+      next &&
+      next.base === 'ו' &&
+      !next.vowel
+    ) {
+      continue;
+    }
+
+    // Silent final Alef
+    if (c.base === 'א' && isLast && !c.vowel) {
+      continue;
+    }
+
+    // Silent final He after Kamatz, Segol, Tzere, Cholam
+    if (
+      c.base === 'ה' &&
+      isLast &&
+      !c.vowel &&
+      !c.hasDagesh &&
+      prev &&
+      (prev.vowel === KAMATZ || prev.vowel === SEGOL || prev.vowel === TZERE || prev.vowel === CHOLAM)
+    ) {
+      if (prev.vowel === KAMATZ) out += 'h';
+      continue;
+    }
+
+    // Patach Genuvah: final ח, ע, or הּ with patach (e.g. רוּחַ -> ruach, שָׁמֹעַ -> shamoa)
+    if (
+      isLast &&
+      c.vowel === PATACH &&
+      (c.base === 'ח' || c.base === 'ע' || (c.base === 'ה' && c.hasDagesh))
+    ) {
+      const cons = c.base === 'ח' ? 'ch' : c.base === 'ה' ? 'h' : '';
+      out += 'a' + cons;
+      continue;
+    }
+
+    const cons = transliterateConsonant(c, isAshkenazi, isFirst, isLast);
+    out += cons;
+
+    // Vowel handling
+    if (c.vowel === SHVA) {
+      // Shva Na: at start of word, or after another Shva, or when consonant has Dagesh Chazak (not first)
+      const isShvaNa =
+        isFirst ||
+        (prev && prev.vowel === SHVA) ||
+        (!isFirst &&
+          !isLast &&
+          c.hasDagesh &&
+          !['ב', 'ג', 'ד', 'כ', 'פ', 'ת'].includes(c.base));
+      if (isShvaNa && !isLast) {
+        out += 'e';
+      }
+    } else if (c.vowel) {
+      out += transliterateVowel(c.vowel, isAshkenazi, next);
+    }
+  }
+
+  // Clean up duplicate apostrophes or awkward leading/trailing apostrophes
+  out = out.replace(/^'+|'+$/g, '').replace(/'{2,}/g, "'");
+  if (!out && cleanedKey.replace(NIKUD_RANGE, '').length > 0) {
+    return rawWord;
+  }
+
+  return `${prefix}${out}${suffix}`;
+}
+
+function latinToCyrillicPhonetic(latin: string): string {
+  // Ordered digraphs first, then single letters
+  let s = latin;
+  s = s.replace(/Sh/g, 'Ш').replace(/sh/g, 'ш');
+  s = s.replace(/Ch/g, 'Х').replace(/ch/g, 'х');
+  s = s.replace(/Tz/g, 'Ц').replace(/tz/g, 'ц');
+  s = s.replace(/Ye/g, 'Е').replace(/ye/g, 'е');
+  s = s.replace(/Ya/g, 'Я').replace(/ya/g, 'я');
+  s = s.replace(/Yu/g, 'Ю').replace(/yu/g, 'ю');
+  s = s.replace(/Yo/g, 'Йо').replace(/yo/g, 'йо');
+  s = s.replace(/Ei/g, 'Эй').replace(/ei/g, 'эй');
+  s = s.replace(/Ai/g, 'Ай').replace(/ai/g, 'ай');
+  s = s.replace(/Oi/g, 'Ой').replace(/oi/g, 'ой');
+  s = s.replace(/Oy/g, 'Ой').replace(/oy/g, 'ой');
+
+  const charMap: Record<string, string> = {
+    A: 'А', a: 'а',
+    B: 'Б', b: 'б',
+    V: 'В', v: 'в',
+    G: 'Г', g: 'г',
+    D: 'Д', d: 'д',
+    E: 'Э', e: 'е',
+    Z: 'З', z: 'з',
+    I: 'И', i: 'и',
+    Y: 'Й', y: 'й',
+    K: 'К', k: 'к',
+    L: 'Л', l: 'л',
+    M: 'М', m: 'м',
+    N: 'Н', n: 'н',
+    O: 'О', o: 'о',
+    P: 'П', p: 'п',
+    R: 'Р', r: 'р',
+    S: 'С', s: 'с',
+    T: 'Т', t: 'т',
+    U: 'У', u: 'у',
+    F: 'Ф', f: 'ф',
+    H: 'Г', h: 'г',
+  };
+
+  let res = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    // Final 'h' after vowel is silent in Hebrew transliteration (e.g. Sarah -> Сара)
+    if ((ch === 'h' || ch === 'H') && (i === s.length - 1 || /[\s.,;:!?()[\]"'—-]/.test(s[i + 1]))) {
+      continue;
+    }
+    res += charMap[ch] ?? ch;
+  }
+  return res.replace(/'/g, '');
+}
+
+/**
+ * Transliterates Hebrew text (with nikud) into readable phonetic transliteration
+ * in Sephardi, Ashkenazi, or Cyrillic phonetic style.
+ */
+export function transliterateHebrew(
+  text: string,
+  style: TransliterationStyle = 'sephardi'
+): string {
+  if (!text) return '';
+  const isAshkenazi = style === 'ashkenazi';
+  const words = text.split(/(\s+)/);
+  const latin = words
+    .map((token) => {
+      if (/^\s+$/.test(token)) return token;
+      return transliterateWordLatin(token, isAshkenazi);
+    })
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (style === 'cyrillic') {
+    return latinToCyrillicPhonetic(latin);
+  }
+  return latin;
+}

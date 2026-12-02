@@ -15,6 +15,7 @@ import {
   PrintSides,
   TextAlignMode,
 } from '../../types/card';
+import { TranslationLanguage, TransliterationStyle } from '../../data/languages';
 
 export type YomTovFestival =
   | 'all_festivals'
@@ -63,6 +64,9 @@ export interface KiddushCardConfig {
   nusach: Nusach;
   divineName: DivineNameFormat;
   languageMode: LanguageMode;
+  translationLanguages: TranslationLanguage[];
+  showTransliteration: boolean;
+  transliterationStyle: TransliterationStyle;
   festival: YomTovFestival;
   yomTovOnShabbat: boolean;
   highlightAcrostic: boolean;
@@ -83,6 +87,7 @@ export interface KiddushCardConfig {
   headingScale: number;
   lineHeight: number;
   letterSpacingEm: number;
+  auxFontScale: number;
   showNikud: boolean;
   emphasizeOpeningWords: boolean;
   textAlign: TextAlignMode;

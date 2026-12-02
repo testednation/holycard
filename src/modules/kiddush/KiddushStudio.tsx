@@ -10,6 +10,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { AppLanguage, TranslationLanguage, UI_STRINGS } from '../../data/languages';
 import { NUSACH_META, NUSACH_ORDER } from '../../data/liturgy';
 import { HEBREW_FONTS, sanitizeHebrewFontId } from '../../data/presets';
 import { DesignPreset, DivineNameFormat, PrintSides } from '../../types/card';
@@ -31,6 +32,7 @@ import {
 
 const KIDDUSH_STORAGE_KEY = 'siddur_press_kiddush_card_v2';
 const LEGACY_KIDDUSH_STORAGE_KEY = 'siddur_press_kiddush_card_v1';
+let lastHandledKiddushLangTick = 0;
 
 function sanitizeDivineName(value: unknown): DivineNameFormat {
   return value === 'heh' ? 'heh' : 'double_yud';
@@ -43,9 +45,21 @@ function loadSavedKiddushConfig(): KiddushCardConfig {
     const raw = rawV2 ?? localStorage.getItem(LEGACY_KIDDUSH_STORAGE_KEY);
     if (!raw) return DEFAULT_KIDDUSH_CONFIG;
     const parsed = JSON.parse(raw) as Partial<KiddushCardConfig>;
+    const migratedLangs: TranslationLanguage[] = Array.isArray(parsed.translationLanguages)
+      ? parsed.translationLanguages
+      : parsed.languageMode === 'hebrew_english'
+      ? ['en']
+      : DEFAULT_KIDDUSH_CONFIG.translationLanguages;
     return {
       ...DEFAULT_KIDDUSH_CONFIG,
       ...parsed,
+      translationLanguages: migratedLangs,
+      showTransliteration: Boolean(parsed.showTransliteration),
+      transliterationStyle: parsed.transliterationStyle ?? DEFAULT_KIDDUSH_CONFIG.transliterationStyle,
+      auxFontScale:
+        typeof parsed.auxFontScale === 'number'
+          ? parsed.auxFontScale
+          : DEFAULT_KIDDUSH_CONFIG.auxFontScale,
       backFontSizePt: isMigratingFromV1
         ? DEFAULT_KIDDUSH_CONFIG.backFontSizePt
         : parsed.backFontSizePt ?? DEFAULT_KIDDUSH_CONFIG.backFontSizePt,
@@ -93,12 +107,17 @@ interface BinaryBound {
 interface KiddushStudioProps {
   resetSignal: number;
   onPrintSidesChange?: (isDouble: boolean) => void;
+  uiLang?: AppLanguage;
+  headerLangSync?: { lang: AppLanguage; tick: number } | null;
 }
 
 export const KiddushStudio: React.FC<KiddushStudioProps> = ({
   resetSignal,
   onPrintSidesChange,
+  uiLang = 'en',
+  headerLangSync = null,
 }) => {
+  const ui = UI_STRINGS[uiLang];
   const [config, setConfig] = useState<KiddushCardConfig>(loadSavedKiddushConfig);
   const [activeTab, setActiveTab] = useState<KiddushInspectorTab>('liturgy');
   const [zoomMode, setZoomMode] = useState<'fit' | number>('fit');
@@ -151,6 +170,30 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
       setZoomMode('fit');
     }
   }, [resetSignal]);
+
+  // Sync card language when header flag is changed with "Show selected language on cards"
+  useEffect(() => {
+    if (!headerLangSync || headerLangSync.tick === lastHandledKiddushLangTick) return;
+    lastHandledKiddushLangTick = headerLangSync.tick;
+    const lang = headerLangSync.lang;
+    setConfig((prev) => {
+      if (lang === 'he') {
+        return {
+          ...prev,
+          translationLanguages: [],
+          languageMode: 'hebrew_only',
+        };
+      }
+      return {
+        ...prev,
+        translationLanguages: [lang],
+        languageMode: 'hebrew_english',
+        ...(lang === 'ru' && prev.showTransliteration
+          ? { transliterationStyle: 'cyrillic' as const }
+          : {}),
+      };
+    });
+  }, [headerLangSync]);
 
   // Inject print orientation matching Kiddush card
   useEffect(() => {
@@ -477,6 +520,7 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
           onUpdateColor={handleUpdateColor}
           onAutoFit={startAutoFit}
           isAutoFitting={isAutoFitting}
+          uiLang={uiLang}
         />
       </div>
 
@@ -485,13 +529,13 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
         <div className="no-print fixed inset-0 z-40 flex lg:hidden">
           <div className="h-full w-full max-w-sm shadow-2xl">
             <div className="flex items-center justify-between border-b border-stone-200 bg-[#FBF9F5] px-4 py-3">
-              <span className="text-sm font-semibold text-stone-900">Customize Kiddush Card</span>
+              <span className="text-sm font-semibold text-stone-900">{ui.customize}</span>
               <button
                 type="button"
                 onClick={() => setMobilePanelOpen(false)}
                 className="rounded-md px-2.5 py-1 text-xs font-medium text-stone-600 hover:bg-stone-200/70 hover:text-stone-950"
               >
-                Done
+                {ui.done}
               </button>
             </div>
             <div className="h-[calc(100%-49px)]">
@@ -508,6 +552,7 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
                 onUpdateColor={handleUpdateColor}
                 onAutoFit={startAutoFit}
                 isAutoFitting={isAutoFitting}
+                uiLang={uiLang}
               />
             </div>
           </div>
@@ -530,7 +575,7 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
               className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50 lg:hidden"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>Customize</span>
+              <span>{ui.customize}</span>
             </button>
 
             {/* Quick Nusach Switcher */}
@@ -562,7 +607,7 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
                     : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
-                1 Page
+                {ui.onePage}
               </button>
               <button
                 type="button"
@@ -573,7 +618,7 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
                     : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
-                2 Pages
+                {ui.twoPages}
               </button>
             </div>
 
@@ -589,7 +634,7 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
                 }`}
                 title="Portrait US Letter (8.5 × 11 in)"
               >
-                Portrait
+                {ui.portrait}
               </button>
               <button
                 type="button"
@@ -601,7 +646,7 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
                 }`}
                 title="Landscape US Letter (11 × 8.5 in)"
               >
-                Landscape
+                {ui.landscape}
               </button>
             </div>
 
@@ -637,7 +682,7 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
               <div className="flex items-center gap-2 text-xs font-medium text-amber-800">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">
-                  {isDoubleSided ? 'Side overflows sheet' : 'Text overflows 1 page'}
+                  {isDoubleSided ? ui.overflowsSide : ui.overflowsOne}
                 </span>
                 <button
                   type="button"
@@ -646,17 +691,17 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
                   className="rounded border border-amber-800/30 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100 whitespace-nowrap"
                 >
                   {isAutoFitting
-                    ? 'Fitting…'
+                    ? ui.fitting
                     : isDoubleSided
-                    ? 'Auto-Fit Both Sides'
-                    : 'Auto-Fit Page'}
+                    ? ui.autoFitBoth
+                    : ui.autoFit}
                 </button>
               </div>
             ) : (
               <div className="flex items-center gap-2 text-xs text-stone-600">
                 <span className="hidden items-center gap-1 xl:inline-flex">
                   <Check className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>{isDoubleSided ? 'Fits 2 Duplex Pages' : 'Fits 1 Letter Page'}</span>
+                  <span>{isDoubleSided ? ui.fitsTwoPages : ui.fitsOnePage}</span>
                 </span>
                 <button
                   type="button"
@@ -667,10 +712,10 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
                   <Maximize2 className="h-3 w-3" />
                   <span>
                     {isAutoFitting
-                      ? 'Fitting…'
+                      ? ui.fitting
                       : isDoubleSided
-                      ? 'Auto-Fit Both Sides'
-                      : 'Auto-Fit'}
+                      ? ui.autoFitBoth
+                      : ui.autoFit}
                   </span>
                 </button>
               </div>
@@ -694,7 +739,7 @@ export const KiddushStudio: React.FC<KiddushStudioProps> = ({
               ) : (
                 <Ruler className="h-3.5 w-3.5 shrink-0" />
               )}
-              <span>Preview Mode</span>
+              <span>{previewMode ? ui.exitPreview : ui.preview}</span>
             </button>
 
             <div className="h-4 w-px bg-stone-300" aria-hidden="true" />

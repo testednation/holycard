@@ -13,8 +13,10 @@ import {
 } from 'lucide-react';
 import { BrachaCardSheet } from './components/BrachaCardSheet';
 import { InspectorPanel, InspectorTab } from './components/InspectorPanel';
+import { LanguageFlagMenu } from './components/LanguageFlagMenu';
 import { KiddushStudio } from './modules/kiddush/KiddushStudio';
 import { MiSheberachStudio } from './modules/misheberach/MiSheberachStudio';
+import { AppLanguage, TranslationLanguage, UI_STRINGS } from './data/languages';
 import { NUSACH_META, NUSACH_ORDER } from './data/liturgy';
 import {
   DEFAULT_CARD_CONFIG,
@@ -40,6 +42,21 @@ import {
 
 const STORAGE_KEY = 'siddur_press_bracha_card_v1';
 const SAVED_PRESETS_KEY = 'siddur_press_saved_presets_v1';
+const UI_LANG_STORAGE_KEY = 'siddur_press_ui_lang_v1';
+
+const VALID_APP_LANGS: AppLanguage[] = ['en', 'es', 'fr', 'ru', 'de', 'pt', 'he'];
+
+function loadSavedUiLang(): AppLanguage {
+  try {
+    const saved = localStorage.getItem(UI_LANG_STORAGE_KEY);
+    if (saved && VALID_APP_LANGS.includes(saved as AppLanguage)) {
+      return saved as AppLanguage;
+    }
+    return 'en';
+  } catch {
+    return 'en';
+  }
+}
 
 function sanitizeDivineName(value: unknown): DivineNameFormat {
   return value === 'heh' ? 'heh' : 'double_yud';
@@ -111,9 +128,21 @@ function loadSavedConfig(): CardConfig {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_CARD_CONFIG;
     const parsed = JSON.parse(raw) as Partial<CardConfig>;
+    const migratedLangs: TranslationLanguage[] = Array.isArray(parsed.translationLanguages)
+      ? parsed.translationLanguages
+      : parsed.languageMode === 'hebrew_english'
+      ? ['en']
+      : DEFAULT_CARD_CONFIG.translationLanguages;
     return {
       ...DEFAULT_CARD_CONFIG,
       ...parsed,
+      translationLanguages: migratedLangs,
+      showTransliteration: Boolean(parsed.showTransliteration),
+      transliterationStyle: parsed.transliterationStyle ?? DEFAULT_CARD_CONFIG.transliterationStyle,
+      auxFontScale:
+        typeof parsed.auxFontScale === 'number'
+          ? parsed.auxFontScale
+          : DEFAULT_CARD_CONFIG.auxFontScale,
       kidFriendly: Boolean(parsed.kidFriendly),
       colorCodeAliyah: parsed.colorCodeAliyah ?? true,
       divineName: sanitizeDivineName(parsed.divineName),
@@ -191,6 +220,49 @@ export default function App() {
   const [autoFitTick, setAutoFitTick] = useState<number>(0);
   const [mobilePanelOpen, setMobilePanelOpen] = useState<boolean>(false);
   const [previewMode, setPreviewMode] = useState<boolean>(false);
+  const [uiLang, setUiLang] = useState<AppLanguage>(loadSavedUiLang);
+  const [applyHeaderLangToCards, setApplyHeaderLangToCards] = useState<boolean>(true);
+  const [headerLangSync, setHeaderLangSync] = useState<{ lang: AppLanguage; tick: number } | null>(
+    null
+  );
+
+  const ui = UI_STRINGS[uiLang];
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(UI_LANG_STORAGE_KEY, uiLang);
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [uiLang]);
+
+  const handleSelectHeaderLang = useCallback(
+    (lang: AppLanguage) => {
+      setUiLang(lang);
+      if (!applyHeaderLangToCards) return;
+
+      setConfig((prev) => {
+        if (lang === 'he') {
+          return {
+            ...prev,
+            translationLanguages: [],
+            languageMode: 'hebrew_only',
+          };
+        }
+        return {
+          ...prev,
+          translationLanguages: [lang],
+          languageMode: 'hebrew_english',
+          ...(lang === 'ru' && prev.showTransliteration
+            ? { transliterationStyle: 'cyrillic' as const }
+            : {}),
+        };
+      });
+
+      setHeaderLangSync((prev) => ({ lang, tick: (prev?.tick ?? 0) + 1 }));
+    },
+    [applyHeaderLangToCards]
+  );
 
   useEffect(() => {
     try {
@@ -970,7 +1042,7 @@ export default function App() {
                 : 'border-transparent hover:text-stone-900'
             }`}
           >
-            Bracha &amp; Shema
+            {ui.navBracha}
           </button>
           <button
             type="button"
@@ -984,7 +1056,7 @@ export default function App() {
                 : 'border-transparent hover:text-stone-900'
             }`}
           >
-            Aliyah &amp; HaGomel
+            {ui.navAliyah}
           </button>
           <button
             type="button"
@@ -995,7 +1067,7 @@ export default function App() {
                 : 'border-transparent hover:text-stone-900'
             }`}
           >
-            Shabbat Kiddush
+            {ui.navKiddush}
           </button>
           <button
             type="button"
@@ -1006,7 +1078,7 @@ export default function App() {
                 : 'border-transparent hover:text-stone-900'
             }`}
           >
-            Mi Sheberach
+            {ui.navMiSheberach}
           </button>
           <button
             type="button"
@@ -1020,7 +1092,7 @@ export default function App() {
                 : 'border-transparent hover:text-stone-900'
             }`}
           >
-            Kid-Friendly
+            {ui.navKidFriendly}
           </button>
           <button
             type="button"
@@ -1035,12 +1107,18 @@ export default function App() {
             }}
             className="whitespace-nowrap shrink-0 border-b-2 border-transparent py-1 text-stone-500 transition-colors hover:text-stone-900"
           >
-            Reset
+            {ui.navReset}
           </button>
         </nav>
 
-        {/* Zone 3: Single Primary Action */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Language Flag Switcher + Single Primary Action */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <LanguageFlagMenu
+            activeLang={uiLang}
+            onSelectLang={handleSelectHeaderLang}
+            applyToCard={applyHeaderLangToCards}
+            onToggleApplyToCard={() => setApplyHeaderLangToCards((v) => !v)}
+          />
           <button
             type="button"
             onClick={handlePrint}
@@ -1053,8 +1131,8 @@ export default function App() {
                 : activeModule === 'misheberach'
                 ? miSheberachIsDouble
                 : isDoubleSided)
-                ? 'Print 2 Pages / PDF'
-                : 'Print / Save PDF'}
+                ? ui.printDouble
+                : ui.printSingle}
             </span>
           </button>
         </div>
@@ -1074,7 +1152,7 @@ export default function App() {
               : 'text-stone-600'
           }`}
         >
-          Bracha
+          {ui.navBracha}
         </button>
         <button
           type="button"
@@ -1088,7 +1166,7 @@ export default function App() {
               : 'text-stone-600'
           }`}
         >
-          Aliyah
+          {ui.navAliyah}
         </button>
         <button
           type="button"
@@ -1097,7 +1175,7 @@ export default function App() {
             activeModule === 'kiddush' ? 'bg-stone-900 text-stone-50' : 'text-stone-600'
           }`}
         >
-          Kiddush
+          {ui.navKiddush}
         </button>
         <button
           type="button"
@@ -1106,7 +1184,7 @@ export default function App() {
             activeModule === 'misheberach' ? 'bg-stone-900 text-stone-50' : 'text-stone-600'
           }`}
         >
-          Mi Sheberach
+          {ui.navMiSheberach}
         </button>
       </div>
 
@@ -1115,11 +1193,15 @@ export default function App() {
         <KiddushStudio
           resetSignal={kiddushResetSignal}
           onPrintSidesChange={setKiddushIsDouble}
+          uiLang={uiLang}
+          headerLangSync={headerLangSync}
         />
       ) : activeModule === 'misheberach' ? (
         <MiSheberachStudio
           resetSignal={miSheberachResetSignal}
           onPrintSidesChange={setMiSheberachIsDouble}
+          uiLang={uiLang}
+          headerLangSync={headerLangSync}
         />
       ) : (
       <div className="print-workspace-main flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -1151,6 +1233,7 @@ export default function App() {
             isAutoFitting={isAutoFitting}
             previewMode={previewMode}
             onTogglePreviewMode={() => setPreviewMode((prev) => !prev)}
+            uiLang={uiLang}
           />
         </div>
 
@@ -1159,13 +1242,13 @@ export default function App() {
           <div className="no-print fixed inset-0 z-40 flex lg:hidden">
             <div className="h-full w-full max-w-sm shadow-2xl">
               <div className="flex items-center justify-between border-b border-stone-200 bg-[#FBF9F5] px-4 py-3">
-                <span className="text-sm font-semibold text-stone-900">Customize Card</span>
+                <span className="text-sm font-semibold text-stone-900">{ui.customize}</span>
                 <button
                   type="button"
                   onClick={() => setMobilePanelOpen(false)}
                   className="rounded-md px-2.5 py-1 text-xs font-medium text-stone-600 hover:bg-stone-200/70 hover:text-stone-950"
                 >
-                  Done
+                  {ui.done}
                 </button>
               </div>
               <div className="h-[calc(100%-49px)]">
@@ -1195,6 +1278,7 @@ export default function App() {
                   isAutoFitting={isAutoFitting}
                   previewMode={previewMode}
                   onTogglePreviewMode={() => setPreviewMode((prev) => !prev)}
+                  uiLang={uiLang}
                 />
               </div>
             </div>
@@ -1218,7 +1302,7 @@ export default function App() {
                 className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50 lg:hidden"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span>Customize</span>
+                <span>{ui.customize}</span>
               </button>
 
               <div className="flex items-center gap-1 rounded-md bg-stone-200/70 p-0.5">
@@ -1250,7 +1334,7 @@ export default function App() {
                   }`}
                   title="Fit everything on 1 US Letter page"
                 >
-                  1 Page
+                  {ui.onePage}
                 </button>
                 <button
                   type="button"
@@ -1262,7 +1346,7 @@ export default function App() {
                   }`}
                   title="Move onto 2 pages (Double-Sided US Letter)"
                 >
-                  2 Pages
+                  {ui.twoPages}
                 </button>
               </div>
 
@@ -1281,7 +1365,7 @@ export default function App() {
                   }`}
                   title="Portrait US Letter (8.5 × 11 in)"
                 >
-                  Portrait
+                  {ui.portrait}
                 </button>
                 <button
                   type="button"
@@ -1296,7 +1380,7 @@ export default function App() {
                   }`}
                   title="Landscape US Letter (11 × 8.5 in)"
                 >
-                  Landscape
+                  {ui.landscape}
                 </button>
               </div>
 
@@ -1322,7 +1406,7 @@ export default function App() {
                 <div className="flex items-center gap-2 text-xs font-medium text-amber-800">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden sm:inline">
-                    {isDoubleSided ? 'Side overflows sheet' : 'Text overflows 1 page'}
+                    {isDoubleSided ? ui.overflowsSide : ui.overflowsOne}
                   </span>
                   {!isDoubleSided && (
                     <button
@@ -1330,7 +1414,7 @@ export default function App() {
                       onClick={() => handleSetPrintSides('double')}
                       className="rounded border border-stone-900 bg-stone-900 px-2.5 py-1 text-xs font-semibold text-stone-50 transition-colors hover:bg-stone-800 whitespace-nowrap"
                     >
-                      Move to 2 Pages
+                      {ui.twoPages}
                     </button>
                   )}
                   <button
@@ -1340,17 +1424,17 @@ export default function App() {
                     className="rounded border border-amber-800/30 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100 whitespace-nowrap"
                   >
                     {isAutoFitting
-                      ? 'Fitting…'
+                      ? ui.fitting
                       : isDoubleSided
-                      ? 'Auto-Fit Both Sides'
-                      : 'Auto-Fit Page'}
+                      ? ui.autoFitBoth
+                      : ui.autoFit}
                   </button>
                 </div>
               ) : (
                 <div className="flex items-center gap-2 text-xs text-stone-600">
                   <span className="hidden items-center gap-1 xl:inline-flex">
                     <Check className="h-3.5 w-3.5 text-emerald-700" />
-                    <span>{isDoubleSided ? 'Fits 2 Duplex Pages' : 'Fits 1 Letter Page'}</span>
+                    <span>{isDoubleSided ? ui.fitsTwoPages : ui.fitsOnePage}</span>
                   </span>
                   <button
                     type="button"
@@ -1366,10 +1450,10 @@ export default function App() {
                     <Maximize2 className="h-3 w-3" />
                     <span>
                       {isAutoFitting
-                        ? 'Fitting…'
+                        ? ui.fitting
                         : isDoubleSided
-                        ? 'Auto-Fit Both Sides'
-                        : 'Auto-Fit'}
+                        ? ui.autoFitBoth
+                        : ui.autoFit}
                     </span>
                   </button>
                 </div>
@@ -1399,7 +1483,7 @@ export default function App() {
                 ) : (
                   <Ruler className="h-3.5 w-3.5 shrink-0" />
                 )}
-                <span>Preview Mode</span>
+                <span>{previewMode ? ui.exitPreview : ui.preview}</span>
               </button>
 
               <div className="h-4 w-px bg-stone-300" aria-hidden="true" />

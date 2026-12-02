@@ -1,7 +1,10 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { CardBorderFrame, CardEmblem, SectionDivider } from '../../components/CardOrnaments';
+import { PrayerAuxLines } from '../../components/PrayerAuxLines';
+import { TranslationLanguage } from '../../data/languages';
 import { NUSACH_META, stripNikud } from '../../data/liturgy';
 import { getFontFamily } from '../../data/presets';
+import { translateByKey } from '../../data/translations';
 import {
   getMiSheberachEntries,
   GRAMMAR_QUICK_GUIDE,
@@ -105,9 +108,20 @@ export const MiSheberachCardSheet: React.FC<MiSheberachCardSheetProps> = ({
   const hasWomenPlural = config.sections.womenPlural && isOnPage('womenPlural');
   const hasPsalm121 = config.sections.psalm121 && isOnPage('psalm121');
 
+  const activeTranslationLangs: TranslationLanguage[] =
+    (config.translationLanguages && config.translationLanguages.length > 0)
+      ? config.translationLanguages
+      : config.languageMode === 'hebrew_english'
+      ? ['en']
+      : [];
+  const primaryTitleLang: TranslationLanguage = activeTranslationLangs[0] ?? 'en';
   const showEnglishTitles =
-    config.languageMode === 'hebrew_titles' || config.languageMode === 'hebrew_english';
-  const showEnglishBody = config.languageMode === 'hebrew_english';
+    config.languageMode === 'hebrew_titles' ||
+    config.languageMode === 'hebrew_english' ||
+    activeTranslationLangs.length > 0;
+  const showTranslit = Boolean(config.showTransliteration);
+  const translitStyle = config.transliterationStyle ?? 'sephardi';
+  const auxFontScale = config.auxFontScale ?? 0.78;
 
   const hScale = config.headingScale ?? 1;
   const letterSpacingEm = config.letterSpacingEm ?? 0;
@@ -256,6 +270,9 @@ export const MiSheberachCardSheet: React.FC<MiSheberachCardSheetProps> = ({
       : defaultMainTitle;
 
   const englishSubtitle = (() => {
+    if (primaryTitleLang !== 'en') {
+      return `${translateByKey('sub_misheberach', primaryTitleLang, 'Mi Sheberach LaCholim')} · ${nusachMeta.label}`;
+    }
     const parts: string[] = [];
     if (hasMan) parts.push('Man');
     if (hasWoman) parts.push('Woman');
@@ -335,7 +352,7 @@ export const MiSheberachCardSheet: React.FC<MiSheberachCardSheetProps> = ({
                 letterSpacing: 'normal',
               }}
             >
-              {entry.englishTitle}
+              {translateByKey(`title_ms_${entry.key}`, primaryTitleLang, entry.englishTitle)}
             </span>
           )}
         </div>
@@ -373,21 +390,18 @@ export const MiSheberachCardSheet: React.FC<MiSheberachCardSheetProps> = ({
           <span className="font-semibold">{fmt(entry.closingHebrew)}</span>
         </p>
 
-        {showEnglishBody && (
-          <p
-            dir="ltr"
-            className="mt-1.5 text-left"
-            style={{
-              fontFamily: 'var(--font-latin-card)',
-              color: config.colors.mutedColor,
-              fontSize: `${Math.max(6.8, Math.round(config.fontSizePt * 0.72 * 10) / 10)}pt`,
-              lineHeight: 1.35,
-              letterSpacing: 'normal',
-            }}
-          >
-            {entry.englishText}
-          </p>
-        )}
+        <PrayerAuxLines
+          hebrewSource={`${entry.openingHebrew} ${entry.nameSlotHebrew}${entry.bodyBeforeOccasionHebrew} ${entry.occasionCueHebrew} ${entry.closingHebrew}`}
+          englishText={entry.englishText}
+          translationKey={`ms_${entry.key}`}
+          showTransliteration={showTranslit}
+          transliterationStyle={translitStyle}
+          translationLanguages={activeTranslationLangs}
+          fontSizePt={config.fontSizePt}
+          auxFontScale={auxFontScale}
+          mutedColor={config.colors.mutedColor}
+          accentColor={palette.title}
+        />
       </section>
     );
   };
@@ -424,7 +438,7 @@ export const MiSheberachCardSheet: React.FC<MiSheberachCardSheetProps> = ({
         >
           {fmt(PSALM_121_DATA.hebrewTitle)}
         </h2>
-        {showEnglishTitles && (
+          {showEnglishTitles && (
           <span
             dir="ltr"
             className="italic"
@@ -436,28 +450,25 @@ export const MiSheberachCardSheet: React.FC<MiSheberachCardSheetProps> = ({
               letterSpacing: 'normal',
             }}
           >
-            {PSALM_121_DATA.englishTitle}
+            {translateByKey('title_psalm_121', primaryTitleLang, PSALM_121_DATA.englishTitle)}
           </span>
         )}
       </div>
       <p style={{ fontFamily: psalmFont, textAlign: config.textAlign }}>
         {renderStyledOpening(PSALM_121_DATA.hebrewText, psalmPalette.title)}
       </p>
-      {showEnglishBody && (
-        <p
-          dir="ltr"
-          className="mt-1 text-left"
-          style={{
-            fontFamily: 'var(--font-latin-card)',
-            color: config.colors.mutedColor,
-            fontSize: `${Math.max(6.8, Math.round(config.fontSizePt * 0.72 * 10) / 10)}pt`,
-            lineHeight: 1.35,
-            letterSpacing: 'normal',
-          }}
-        >
-          {PSALM_121_DATA.englishText}
-        </p>
-      )}
+      <PrayerAuxLines
+        hebrewSource={PSALM_121_DATA.hebrewText}
+        englishText={PSALM_121_DATA.englishText}
+        translationKey="psalm_121"
+        showTransliteration={showTranslit}
+        transliterationStyle={translitStyle}
+        translationLanguages={activeTranslationLangs}
+        fontSizePt={config.fontSizePt}
+        auxFontScale={auxFontScale}
+        mutedColor={config.colors.mutedColor}
+        accentColor={psalmPalette.title}
+      />
     </section>
   ) : null;
 

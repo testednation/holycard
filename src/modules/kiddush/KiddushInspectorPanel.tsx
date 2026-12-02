@@ -14,6 +14,9 @@ import {
   X,
 } from 'lucide-react';
 import { BorderCornerPreview } from '../../components/CardOrnaments';
+import { ModuleLanguageControls } from '../../components/ModuleLanguageControls';
+import { TypographyMetricsPanel } from '../../components/TypographyMetricsPanel';
+import { AppLanguage, TranslationLanguage, UI_STRINGS } from '../../data/languages';
 import { NUSACH_META, NUSACH_ORDER } from '../../data/liturgy';
 import {
   FONT_PAIRING_PRESETS,
@@ -62,6 +65,7 @@ interface KiddushInspectorPanelProps {
   onUpdateColor: (key: keyof KiddushCardConfig['colors'], value: string) => void;
   onAutoFit: () => void;
   isAutoFitting: boolean;
+  uiLang?: AppLanguage;
 }
 
 const TABS: { id: KiddushInspectorTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -220,8 +224,26 @@ export const KiddushInspectorPanel: React.FC<KiddushInspectorPanelProps> = ({
   onUpdateColor,
   onAutoFit,
   isAutoFitting,
+  uiLang = 'en',
 }) => {
   const isDouble = config.printSides === 'double';
+  const ui = UI_STRINGS[uiLang];
+  const tabLabelMap: Record<KiddushInspectorTab, string> = {
+    liturgy: ui.tabLiturgy,
+    typography: ui.tabFonts,
+    layout: ui.tabLayout,
+    paper: ui.tabPaper,
+    design: ui.tabDesign,
+  };
+  const toggleTranslationLanguage = (lang: TranslationLanguage) => {
+    const current = config.translationLanguages ?? [];
+    const exists = current.includes(lang);
+    const next = exists ? current.filter((l) => l !== lang) : [...current, lang];
+    onUpdate({
+      translationLanguages: next,
+      languageMode: next.length > 0 ? 'hebrew_english' : config.languageMode === 'hebrew_english' ? 'hebrew_titles' : config.languageMode,
+    });
+  };
 
   const handleSetParagraphFont = (key: KiddushParagraphFontKey, value: string) => {
     const next = { ...(config.paragraphFonts ?? {}) };
@@ -294,7 +316,7 @@ export const KiddushInspectorPanel: React.FC<KiddushInspectorPanelProps> = ({
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
-              <span className="whitespace-nowrap">{label}</span>
+              <span className="whitespace-nowrap">{tabLabelMap[id]}</span>
             </button>
           );
         })}
@@ -477,31 +499,25 @@ export const KiddushInspectorPanel: React.FC<KiddushInspectorPanelProps> = ({
 
             {/* Language & Divine Name */}
             <div className="border-t border-stone-200/80 pt-5 space-y-4">
-              <div>
-                <SectionHeading title="Language Display" />
-                <div className="grid grid-cols-3 gap-1 rounded-md bg-stone-200/70 p-0.5">
-                  {(
-                    [
-                      ['hebrew_only', 'Hebrew'],
-                      ['hebrew_titles', '+ Titles'],
-                      ['hebrew_english', '+ English'],
-                    ] as [LanguageMode, string][]
-                  ).map(([mode, label]) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => onUpdate({ languageMode: mode })}
-                      className={`rounded py-1.5 text-xs font-medium transition-colors ${
-                        config.languageMode === mode
-                          ? 'bg-white text-stone-950 shadow-xs'
-                          : 'text-stone-600 hover:text-stone-900'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <ModuleLanguageControls
+                languageMode={config.languageMode}
+                translationLanguages={config.translationLanguages ?? []}
+                showTransliteration={Boolean(config.showTransliteration)}
+                transliterationStyle={config.transliterationStyle ?? 'sephardi'}
+                onChangeLanguageMode={(mode) =>
+                  onUpdate({
+                    languageMode: mode,
+                    ...(mode !== 'hebrew_english' ? { translationLanguages: [] } : {}),
+                  })
+                }
+                onToggleTranslationLanguage={toggleTranslationLanguage}
+                onToggleTransliteration={() =>
+                  onUpdate({ showTransliteration: !config.showTransliteration })
+                }
+                onChangeTransliterationStyle={(style) =>
+                  onUpdate({ transliterationStyle: style })
+                }
+              />
 
               <div>
                 <SectionHeading title="Divine Name Print Format" />
@@ -562,7 +578,27 @@ export const KiddushInspectorPanel: React.FC<KiddushInspectorPanelProps> = ({
 
         {activeTab === 'typography' && (
           <>
-            <div>
+            <TypographyMetricsPanel
+              values={{
+                hebrewFont: config.hebrewFont,
+                fontSizePt: config.fontSizePt,
+                backFontSizePt: config.backFontSizePt,
+                headingScale: config.headingScale ?? 1,
+                lineHeight: config.lineHeight,
+                letterSpacingEm: config.letterSpacingEm ?? 0,
+                auxFontScale: config.auxFontScale ?? 0.78,
+                showNikud: config.showNikud,
+                emphasizeOpeningWords: config.emphasizeOpeningWords,
+                textAlign: config.textAlign,
+              }}
+              isDoubleSided={isDouble}
+              onUpdate={(patch) => onUpdate(patch)}
+              onAutoFit={onAutoFit}
+              isAutoFitting={isAutoFitting}
+              specimenHebrew="שַׁבָּת שָׁלוֹם"
+            />
+
+            <div className="border-t border-stone-200/80 pt-5 space-y-3">
               <SectionHeading
                 title="Curated Font Pairings"
                 subtitle="Quickly pair primary and secondary Hebrew book faces"
@@ -584,26 +620,6 @@ export const KiddushInspectorPanel: React.FC<KiddushInspectorPanelProps> = ({
                     {pair.label}
                   </button>
                 ))}
-              </div>
-            </div>
-
-            <div className="border-t border-stone-200/80 pt-5 space-y-3">
-              <SectionHeading title="Primary & Heading Typefaces" />
-              <div>
-                <label className="mb-1 block text-xs font-medium text-stone-600">
-                  Primary Hebrew Font
-                </label>
-                <select
-                  value={config.hebrewFont}
-                  onChange={(e) => onUpdate({ hebrewFont: e.target.value as HebrewFontId })}
-                  className="w-full rounded-md border border-stone-300 bg-white px-2.5 py-2 text-xs text-stone-800 focus:border-stone-900 focus:outline-none"
-                >
-                  {HEBREW_FONTS.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} ({f.hebrewName}) · {f.category}
-                    </option>
-                  ))}
-                </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-stone-600">
@@ -697,150 +713,6 @@ export const KiddushInspectorPanel: React.FC<KiddushInspectorPanelProps> = ({
                     </select>
                   </div>
                 ))}
-              </div>
-            </div>
-
-            {/* Size, Leading & Tracking Sliders */}
-            <div className="border-t border-stone-200/80 pt-5 space-y-4">
-              <SectionHeading title="Size, Leading & Tracking" />
-              <div>
-                <div className="mb-1 flex justify-between text-xs">
-                  <span className="font-medium text-stone-700">
-                    {isDouble ? 'Front Side Font Size' : 'Body Font Size'}
-                  </span>
-                  <span className="font-mono-tabular text-stone-500">
-                    {config.fontSizePt.toFixed(1)} pt
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={6.5}
-                  max={18}
-                  step={0.2}
-                  value={config.fontSizePt}
-                  onChange={(e) => onUpdate({ fontSizePt: Number(e.target.value) })}
-                  className="w-full accent-stone-900"
-                />
-              </div>
-
-              {isDouble && (
-                <div>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <span className="font-medium text-stone-700">Back Side Font Size</span>
-                    <span className="font-mono-tabular text-stone-500">
-                      {config.backFontSizePt.toFixed(1)} pt
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={6.5}
-                    max={18}
-                    step={0.2}
-                    value={config.backFontSizePt}
-                    onChange={(e) => onUpdate({ backFontSizePt: Number(e.target.value) })}
-                    className="w-full accent-stone-900"
-                  />
-                </div>
-              )}
-
-              <div>
-                <div className="mb-1 flex justify-between text-xs">
-                  <span className="font-medium text-stone-700">Heading Scale</span>
-                  <span className="font-mono-tabular text-stone-500">
-                    {Math.round(config.headingScale * 100)}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0.8}
-                  max={1.4}
-                  step={0.05}
-                  value={config.headingScale}
-                  onChange={(e) => onUpdate({ headingScale: Number(e.target.value) })}
-                  className="w-full accent-stone-900"
-                />
-              </div>
-
-              <div>
-                <div className="mb-1 flex justify-between text-xs">
-                  <span className="font-medium text-stone-700">Line Leading</span>
-                  <span className="font-mono-tabular text-stone-500">
-                    {config.lineHeight.toFixed(2)}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={1.15}
-                  max={1.85}
-                  step={0.02}
-                  value={config.lineHeight}
-                  onChange={(e) => onUpdate({ lineHeight: Number(e.target.value) })}
-                  className="w-full accent-stone-900"
-                />
-              </div>
-
-              <div>
-                <div className="mb-1 flex justify-between text-xs">
-                  <span className="font-medium text-stone-700">Letter Tracking</span>
-                  <span className="font-mono-tabular text-stone-500">
-                    {config.letterSpacingEm >= 0 ? '+' : ''}
-                    {config.letterSpacingEm.toFixed(3)} em
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={-0.02}
-                  max={0.08}
-                  step={0.005}
-                  value={config.letterSpacingEm}
-                  onChange={(e) => onUpdate({ letterSpacingEm: Number(e.target.value) })}
-                  className="w-full accent-stone-900"
-                />
-              </div>
-
-              <div className="divide-y divide-stone-200/60">
-                <ToggleRow
-                  label="Show Vowel Marks (Nikud)"
-                  hebrewHint="נִקּוּד"
-                  checked={config.showNikud}
-                  onChange={() => onUpdate({ showNikud: !config.showNikud })}
-                />
-                <ToggleRow
-                  label="Emphasize Opening Words"
-                  checked={config.emphasizeOpeningWords}
-                  onChange={() =>
-                    onUpdate({ emphasizeOpeningWords: !config.emphasizeOpeningWords })
-                  }
-                />
-              </div>
-
-              <div>
-                <span className="mb-1.5 block text-xs font-medium text-stone-600">
-                  Text Alignment
-                </span>
-                <div className="grid grid-cols-3 gap-1 rounded-md bg-stone-200/70 p-0.5">
-                  {(
-                    [
-                      ['right', 'Right', AlignRight],
-                      ['justify', 'Justify', AlignJustify],
-                      ['center', 'Center', AlignCenter],
-                    ] as [TextAlignMode, string, React.ComponentType<{ className?: string }>][]
-                  ).map(([align, label, Icon]) => (
-                    <button
-                      key={align}
-                      type="button"
-                      onClick={() => onUpdate({ textAlign: align })}
-                      className={`flex items-center justify-center gap-1 rounded py-1.5 text-xs font-medium ${
-                        config.textAlign === align
-                          ? 'bg-white text-stone-950 shadow-xs'
-                          : 'text-stone-600 hover:text-stone-900'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      <span>{label}</span>
-                    </button>
-                  ))}
-                </div>
               </div>
             </div>
           </>

@@ -20,6 +20,9 @@ import {
   X,
 } from 'lucide-react';
 import { BorderCornerPreview } from './CardOrnaments';
+import { ModuleLanguageControls } from './ModuleLanguageControls';
+import { TypographyMetricsPanel } from './TypographyMetricsPanel';
+import { AppLanguage, TranslationLanguage, UI_STRINGS } from '../data/languages';
 import { NUSACH_META, NUSACH_ORDER } from '../data/liturgy';
 import {
   DESIGN_PRESETS,
@@ -84,6 +87,7 @@ interface InspectorPanelProps {
   onTogglePreviewMode: () => void;
   onApplyKidFriendly: (level: 'early' | 'full') => void;
   onToggleKidFriendly: () => void;
+  uiLang?: AppLanguage;
 }
 
 const TABS: { id: InspectorTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -271,7 +275,26 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onTogglePreviewMode,
   onApplyKidFriendly,
   onToggleKidFriendly,
+  uiLang = 'en',
 }) => {
+  const ui = UI_STRINGS[uiLang];
+  const tabLabelMap: Record<InspectorTab, string> = {
+    liturgy: ui.tabLiturgy,
+    typography: ui.tabFonts,
+    layout: ui.tabLayout,
+    paper: ui.tabPaper,
+    design: ui.tabDesign,
+    saved: ui.tabSaved,
+  };
+  const toggleTranslationLanguage = (lang: TranslationLanguage) => {
+    const current = config.translationLanguages ?? [];
+    const exists = current.includes(lang);
+    const next = exists ? current.filter((l) => l !== lang) : [...current, lang];
+    onUpdate({
+      translationLanguages: next,
+      languageMode: next.length > 0 ? 'hebrew_english' : config.languageMode === 'hebrew_english' ? 'hebrew_titles' : config.languageMode,
+    });
+  };
   const MIN_FONT_PT = 5.5;
   const MAX_FONT_PT = 28;
   const MIN_LEADING = 1.05;
@@ -585,7 +608,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             >
               <Icon className="h-3.5 w-3.5 shrink-0" />
               <span>
-                {tab.label}
+                {tabLabelMap[tab.id]}
                 {tab.id === 'saved' && savedPresets.length > 0 ? `·${savedPresets.length}` : ''}
               </span>
             </button>
@@ -890,32 +913,26 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </div>
             </div>
 
-            {/* Language Mode */}
-            <div>
-              <SectionHeading title="Language & Translation" />
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-200/60 p-1">
-                {(
-                  [
-                    { id: 'hebrew_only', label: 'Hebrew Only' },
-                    { id: 'hebrew_titles', label: '+ Titles' },
-                    { id: 'hebrew_english', label: '+ English' },
-                  ] as { id: LanguageMode; label: string }[]
-                ).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => onUpdate({ languageMode: m.id })}
-                    className={`rounded-md px-2 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                      config.languageMode === m.id
-                        ? 'bg-white text-stone-950 shadow-xs'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* Languages & Transliteration */}
+            <ModuleLanguageControls
+              languageMode={config.languageMode}
+              translationLanguages={config.translationLanguages ?? []}
+              showTransliteration={Boolean(config.showTransliteration)}
+              transliterationStyle={config.transliterationStyle ?? 'sephardi'}
+              onChangeLanguageMode={(mode) =>
+                onUpdate({
+                  languageMode: mode,
+                  ...(mode !== 'hebrew_english' ? { translationLanguages: [] } : {}),
+                })
+              }
+              onToggleTranslationLanguage={toggleTranslationLanguage}
+              onToggleTransliteration={() =>
+                onUpdate({ showTransliteration: !config.showTransliteration })
+              }
+              onChangeTransliterationStyle={(style) =>
+                onUpdate({ transliterationStyle: style })
+              }
+            />
 
             <div className="h-px bg-stone-200/80" />
 
@@ -1134,360 +1151,35 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
         {activeTab === 'typography' && (
           <>
-            {/* Size, Leading & Tracking Sliders (Front & Center) */}
-            <div className="space-y-4">
-              <div className="flex items-start justify-between gap-2">
-                <SectionHeading
-                  title="Size, Leading & Tracking"
-                  subtitle={
-                    isDoubleSided
-                      ? 'Fine-tune text size, line spacing, and letter spacing'
-                      : 'Fine-tune print size, leading, and letter tracking'
+            <TypographyMetricsPanel
+              values={{
+                hebrewFont: config.hebrewFont,
+                fontSizePt: config.fontSizePt,
+                backFontSizePt: config.backFontSizePt,
+                headingScale: config.headingScale ?? 1,
+                lineHeight: config.lineHeight,
+                letterSpacingEm: config.letterSpacingEm ?? 0,
+                auxFontScale: config.auxFontScale ?? 0.78,
+                showNikud: config.showNikud,
+                emphasizeOpeningWords: config.emphasizeOpeningWords,
+                textAlign: config.textAlign,
+              }}
+              isDoubleSided={isDoubleSided}
+              onUpdate={(patch) => onUpdate(patch)}
+              onAutoFit={onAutoFit}
+              isAutoFitting={isAutoFitting}
+              specimenHebrew="שְׁמַע יִשְׂרָאֵל"
+              extraToggles={
+                <ToggleRow
+                  label="Enlarge Shema Ayin & Dalet"
+                  hebrewHint="ע׳ ד׳ רבתי"
+                  checked={config.enlargeShemaLetters}
+                  onChange={() =>
+                    onUpdate({ enlargeShemaLetters: !config.enlargeShemaLetters })
                   }
                 />
-                <button
-                  type="button"
-                  onClick={onAutoFit}
-                  disabled={isAutoFitting}
-                  className="inline-flex shrink-0 items-center gap-1 rounded border border-stone-300 bg-white px-2 py-1 text-[11px] font-medium text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-950 whitespace-nowrap"
-                  title={
-                    isDoubleSided
-                      ? 'Automatically fit both Front and Back US Letter pages'
-                      : 'Automatically fit text to fill one US Letter sheet'
-                  }
-                >
-                  <Maximize2 className="h-3 w-3" />
-                  <span>
-                    {isAutoFitting
-                      ? 'Fitting…'
-                      : isDoubleSided
-                      ? 'Auto-Fit Both'
-                      : 'Auto-Fit'}
-                  </span>
-                </button>
-              </div>
-
-              {isDoubleSided && (
-                <div className="grid grid-cols-2 gap-1 rounded-lg bg-stone-200/60 p-1">
-                  <button
-                    type="button"
-                    onClick={() => setFontTargetSide('front')}
-                    className={`rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
-                      fontTargetSide === 'front'
-                        ? 'bg-white text-stone-950 shadow-xs'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    Front · {config.fontSizePt.toFixed(1)} pt
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFontTargetSide('back')}
-                    className={`rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
-                      fontTargetSide === 'back'
-                        ? 'bg-white text-stone-950 shadow-xs'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    Back · {config.backFontSizePt.toFixed(1)} pt
-                  </button>
-                </div>
-              )}
-
-              {/* 1. Font Size Slider */}
-              <div>
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-stone-600">
-                    {isDoubleSided
-                      ? fontTargetSide === 'front'
-                        ? 'Font Size (Side 1)'
-                        : 'Font Size (Side 2)'
-                      : 'Font Size'}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setActiveFontPt(activeFontPt - 0.2)}
-                      aria-label="Decrease font size"
-                      className="flex h-7 w-7 items-center justify-center rounded border border-stone-300 bg-white text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-950"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <label className="flex items-center rounded border border-stone-300 bg-white px-1.5 py-0.5 focus-within:border-stone-900">
-                      <input
-                        type="number"
-                        min={MIN_FONT_PT}
-                        max={MAX_FONT_PT}
-                        step={0.1}
-                        value={Number(activeFontPt.toFixed(1))}
-                        onChange={(e) => {
-                          const parsed = parseFloat(e.target.value);
-                          if (!Number.isNaN(parsed)) {
-                            setActiveFontPt(parsed);
-                          }
-                        }}
-                        aria-label="Manual font size in points"
-                        className="font-mono-tabular w-11 bg-transparent text-right text-xs font-semibold text-stone-900 focus:outline-none"
-                      />
-                      <span className="ml-0.5 text-[11px] text-stone-400">pt</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setActiveFontPt(activeFontPt + 0.2)}
-                      aria-label="Increase font size"
-                      className="flex h-7 w-7 items-center justify-center rounded border border-stone-300 bg-white text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-950"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-                <input
-                  type="range"
-                  min={MIN_FONT_PT}
-                  max={MAX_FONT_PT}
-                  step={0.1}
-                  value={activeFontPt}
-                  onChange={(e) => setActiveFontPt(parseFloat(e.target.value))}
-                  aria-label="Font size slider"
-                  className="w-full accent-stone-900"
-                />
-                <div className="mt-1 flex justify-between text-[11px] text-stone-400">
-                  <span>5.5 pt</span>
-                  <span>12 pt</span>
-                  <span>20 pt</span>
-                  <span>28 pt</span>
-                </div>
-              </div>
-
-              {/* 2. Leading (Line Height) Slider */}
-              <div>
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-xs font-medium text-stone-600">Leading</span>
-                    <span className="font-mono-tabular text-[11px] text-stone-400">
-                      ({(activeFontPt * config.lineHeight).toFixed(1)} pt)
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => onUpdate({ lineHeight: clampLeading(config.lineHeight - 0.04) })}
-                      aria-label="Decrease leading"
-                      className="flex h-7 w-7 items-center justify-center rounded border border-stone-300 bg-white text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-950"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <label className="flex items-center rounded border border-stone-300 bg-white px-1.5 py-0.5 focus-within:border-stone-900">
-                      <input
-                        type="number"
-                        min={MIN_LEADING}
-                        max={MAX_LEADING}
-                        step={0.02}
-                        value={Number(config.lineHeight.toFixed(2))}
-                        onChange={(e) => {
-                          const parsed = parseFloat(e.target.value);
-                          if (!Number.isNaN(parsed)) {
-                            onUpdate({ lineHeight: clampLeading(parsed) });
-                          }
-                        }}
-                        aria-label="Leading multiplier"
-                        className="font-mono-tabular w-11 bg-transparent text-right text-xs font-semibold text-stone-900 focus:outline-none"
-                      />
-                      <span className="ml-0.5 text-[11px] text-stone-400">×</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => onUpdate({ lineHeight: clampLeading(config.lineHeight + 0.04) })}
-                      aria-label="Increase leading"
-                      className="flex h-7 w-7 items-center justify-center rounded border border-stone-300 bg-white text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-950"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-                <input
-                  type="range"
-                  min={MIN_LEADING}
-                  max={MAX_LEADING}
-                  step={0.02}
-                  value={config.lineHeight}
-                  onChange={(e) => onUpdate({ lineHeight: clampLeading(parseFloat(e.target.value)) })}
-                  aria-label="Leading slider"
-                  className="w-full accent-stone-900"
-                />
-                <div className="mt-1 flex justify-between text-[11px] text-stone-400">
-                  <span>Tight 1.05×</span>
-                  <span>1.38×</span>
-                  <span>1.75×</span>
-                  <span>Airy 2.20×</span>
-                </div>
-              </div>
-
-              {/* 3. Tracking (Letter Spacing) Slider */}
-              <div>
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-medium text-stone-600">Tracking</span>
-                    {(config.letterSpacingEm ?? 0) !== 0 && (
-                      <button
-                        type="button"
-                        onClick={() => onUpdate({ letterSpacingEm: 0 })}
-                        className="rounded border border-stone-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-stone-500 transition-colors hover:border-stone-300 hover:text-stone-900"
-                        title="Reset tracking to 0"
-                      >
-                        Reset
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdate({
-                          letterSpacingEm: clampTracking((config.letterSpacingEm ?? 0) - 0.005),
-                        })
-                      }
-                      aria-label="Decrease tracking"
-                      className="flex h-7 w-7 items-center justify-center rounded border border-stone-300 bg-white text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-950"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <label className="flex items-center rounded border border-stone-300 bg-white px-1.5 py-0.5 focus-within:border-stone-900">
-                      <input
-                        type="number"
-                        min={MIN_TRACKING_EM}
-                        max={MAX_TRACKING_EM}
-                        step={0.005}
-                        value={Number((config.letterSpacingEm ?? 0).toFixed(3))}
-                        onChange={(e) => {
-                          const parsed = parseFloat(e.target.value);
-                          if (!Number.isNaN(parsed)) {
-                            onUpdate({ letterSpacingEm: clampTracking(parsed) });
-                          }
-                        }}
-                        aria-label="Tracking in em"
-                        className="font-mono-tabular w-12 bg-transparent text-right text-xs font-semibold text-stone-900 focus:outline-none"
-                      />
-                      <span className="ml-0.5 text-[11px] text-stone-400">em</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdate({
-                          letterSpacingEm: clampTracking((config.letterSpacingEm ?? 0) + 0.005),
-                        })
-                      }
-                      aria-label="Increase tracking"
-                      className="flex h-7 w-7 items-center justify-center rounded border border-stone-300 bg-white text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-950"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-                <input
-                  type="range"
-                  min={MIN_TRACKING_EM}
-                  max={MAX_TRACKING_EM}
-                  step={0.005}
-                  value={config.letterSpacingEm ?? 0}
-                  onChange={(e) =>
-                    onUpdate({ letterSpacingEm: clampTracking(parseFloat(e.target.value)) })
-                  }
-                  aria-label="Tracking slider"
-                  className="w-full accent-stone-900"
-                />
-                <div className="mt-1 flex justify-between text-[11px] text-stone-400">
-                  <span>-0.05</span>
-                  <span>0 em</span>
-                  <span>+0.10</span>
-                  <span>+0.20 em</span>
-                </div>
-              </div>
-
-              {/* 4. Heading & Title Scale Slider */}
-              <div>
-                <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <span className="font-medium text-stone-600">Heading & Title Scale</span>
-                  <span className="font-mono-tabular font-medium text-stone-900">
-                    {Math.round((config.headingScale ?? 1) * 100)}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0.75}
-                  max={1.45}
-                  step={0.05}
-                  value={config.headingScale ?? 1}
-                  onChange={(e) => onUpdate({ headingScale: parseFloat(e.target.value) })}
-                  aria-label="Heading scale slider"
-                  className="w-full accent-stone-900"
-                />
-              </div>
-            </div>
-
-            <div className="h-px bg-stone-200/80" />
-
-            {/* Body Hebrew Font Family */}
-            <div>
-              <SectionHeading
-                title="Body Hebrew Typeface"
-                subtitle="12 curated book, siddur, calligraphic, Rashi, and editorial faces"
-              />
-              <div className="mb-2.5 grid grid-cols-4 gap-1 rounded-lg bg-stone-200/60 p-1">
-                {(
-                  [
-                    { id: 'all', label: 'All (12)' },
-                    { id: 'Traditional Siddur', label: 'Siddur' },
-                    { id: 'Scholarly & Script', label: 'Scholarly' },
-                    { id: 'Refined Editorial', label: 'Editorial' },
-                  ] as const
-                ).map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setFontCategoryFilter(cat.id)}
-                    className={`rounded-md px-1.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                      fontCategoryFilter === cat.id
-                        ? 'bg-white text-stone-950 shadow-xs'
-                        : 'text-stone-600 hover:text-stone-900'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
-              <div className="space-y-2">
-                {filteredFonts.map((font) => {
-                  const active = config.hebrewFont === font.id;
-                  return (
-                    <button
-                      key={font.id}
-                      type="button"
-                      onClick={() => onUpdate({ hebrewFont: font.id as HebrewFontId })}
-                      className={`w-full rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
-                        active
-                          ? 'border-stone-900 bg-white shadow-xs'
-                          : 'border-stone-200 bg-transparent hover:border-stone-300 hover:bg-white/60'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold text-stone-900">{font.name}</div>
-                          <div className="text-xs text-stone-500">{font.category}</div>
-                        </div>
-                        <div
-                          dir="rtl"
-                          className="shrink-0 text-lg text-stone-900"
-                          style={{ fontFamily: font.family }}
-                        >
-                          שְׁמַע יִשְׂרָאֵל
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+              }
+            />
 
             <div className="h-px bg-stone-200/80" />
 
@@ -1681,68 +1373,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   </option>
                 ))}
               </select>
-            </div>
-
-            <div className="h-px bg-stone-200/80" />
-
-            {/* Text Alignment & Traditional Typography Options */}
-            <div>
-              <SectionHeading title="Text Alignment" />
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-200/60 p-1">
-                {(
-                  [
-                    { id: 'right', label: 'Right', icon: AlignRight },
-                    { id: 'justify', label: 'Justify', icon: AlignJustify },
-                    { id: 'center', label: 'Center', icon: AlignCenter },
-                  ] as {
-                    id: TextAlignMode;
-                    label: string;
-                    icon: React.ComponentType<{ className?: string }>;
-                  }[]
-                ).map((a) => {
-                  const Icon = a.icon;
-                  return (
-                    <button
-                      key={a.id}
-                      type="button"
-                      onClick={() => onUpdate({ textAlign: a.id })}
-                      className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
-                        config.textAlign === a.id
-                          ? 'bg-white text-stone-950 shadow-xs'
-                          : 'text-stone-600 hover:text-stone-900'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      <span>{a.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="divide-y divide-stone-200/60">
-              <ToggleRow
-                label="Show Nikud (Vowels)"
-                hebrewHint="נִקּוּד"
-                checked={config.showNikud}
-                onChange={() => onUpdate({ showNikud: !config.showNikud })}
-              />
-              <ToggleRow
-                label="Emphasize Opening Words"
-                hebrewHint="מילת פתיחה"
-                checked={config.emphasizeOpeningWords}
-                onChange={() =>
-                  onUpdate({ emphasizeOpeningWords: !config.emphasizeOpeningWords })
-                }
-              />
-              <ToggleRow
-                label="Enlarge Shema Ayin & Dalet"
-                hebrewHint="ע׳ ד׳ רבתי"
-                checked={config.enlargeShemaLetters}
-                onChange={() =>
-                  onUpdate({ enlargeShemaLetters: !config.enlargeShemaLetters })
-                }
-              />
             </div>
           </>
         )}

@@ -477,6 +477,9 @@ export const DEFAULT_CARD_CONFIG: CardConfig = {
   gender: 'masculine',
   divineName: 'double_yud',
   languageMode: 'hebrew_only',
+  translationLanguages: [],
+  showTransliteration: false,
+  transliterationStyle: 'sephardi',
   sections: {
     modehAni: true,
     netilatYadayim: true,
@@ -505,6 +508,7 @@ export const DEFAULT_CARD_CONFIG: CardConfig = {
   headingScale: 1.0,
   lineHeight: 1.38,
   letterSpacingEm: 0,
+  auxFontScale: 0.78,
   showNikud: true,
   emphasizeOpeningWords: true,
   enlargeShemaLetters: true,

@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react';
+import { TranslationLanguage } from '../data/languages';
 import {
   formatLiturgicalText,
   getAliyahBlessings,
@@ -13,6 +14,11 @@ import {
   PrayerItem,
 } from '../data/liturgy';
 import { DEFAULT_SECTION_PAGES, getFontFamily } from '../data/presets';
+import {
+  BLESSED_PREFIX,
+  translateByKey,
+  translateMorningBlessing,
+} from '../data/translations';
 import { CardConfig, ParagraphFontKey, SectionPageKey } from '../types/card';
 import {
   CardBorderFrame,
@@ -21,6 +27,7 @@ import {
   KidPrayerIconType,
   SectionDivider,
 } from './CardOrnaments';
+import { PrayerAuxLines } from './PrayerAuxLines';
 
 interface BrachaCardSheetProps {
   config: CardConfig;
@@ -155,9 +162,21 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
   const fmt = (raw: string) =>
     formatLiturgicalText(raw, config.divineName, config.showNikud);
 
+  const activeTranslationLangs: TranslationLanguage[] =
+    config.translationLanguages && config.translationLanguages.length > 0
+      ? config.translationLanguages
+      : config.languageMode === 'hebrew_english'
+      ? ['en']
+      : [];
+  const primaryTitleLang: TranslationLanguage = activeTranslationLangs[0] ?? 'en';
+  const showTranslit = Boolean(config.showTransliteration);
+  const translitStyle = config.transliterationStyle ?? 'sephardi';
+  const auxFontScale = config.auxFontScale ?? 0.78;
   const showEnglishTitles =
-    config.languageMode === 'hebrew_titles' || config.languageMode === 'hebrew_english';
-  const showEnglishBody = config.languageMode === 'hebrew_english';
+    config.languageMode === 'hebrew_titles' ||
+    config.languageMode === 'hebrew_english' ||
+    activeTranslationLangs.length > 0 ||
+    showTranslit;
 
   // Measure whether inner liturgical content overflows the printable box
   useLayoutEffect(() => {
@@ -232,29 +251,33 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
   const englishSubtitle = (() => {
     if (isBirkotHaTorahScope) {
       if (!hasBirkotTorahOnPage && hasBirkatHaGomelOnPage) {
-        return `Birkat HaGomel · ${nusachMeta.label}`;
+        return `${translateByKey('title_birkat_hagomel', primaryTitleLang, 'Birkat HaGomel')} · ${nusachMeta.label}`;
       }
-      return hasBirkatHaGomelOnPage
-        ? `Aliyah Blessings & Birkat HaGomel · ${nusachMeta.label}`
-        : `Aliyah LaTorah Blessings · ${nusachMeta.label}`;
+      return `${translateByKey(
+        'sub_aliyah_hagomel',
+        primaryTitleLang,
+        hasBirkatHaGomelOnPage
+          ? 'Aliyah Blessings & Birkat HaGomel'
+          : 'Aliyah LaTorah Blessings'
+      )} · ${nusachMeta.label}`;
     }
     if (isKidMode && (!pageFilter || pageFilter === 1)) {
-      return `My Morning Bracha Card · ${nusachMeta.label}`;
+      return `${translateByKey('sub_bracha_both', primaryTitleLang, 'My Morning Bracha Card')} · ${nusachMeta.label}`;
     }
     if (showBirkotSection && showShemaSection) {
       if (!hasCoreBirkotOnPage && hasTorahBlockOnPage) {
-        return `Torah Blessings, Mishnayot & Shema · ${nusachMeta.label}`;
+        return `${translateByKey('sub_bracha_both', primaryTitleLang, 'Torah Blessings, Mishnayot & Shema')} · ${nusachMeta.label}`;
       }
-      return `Morning Blessings & Shema · ${nusachMeta.label}`;
+      return `${translateByKey('sub_bracha_both', primaryTitleLang, 'Morning Blessings & Shema')} · ${nusachMeta.label}`;
     }
     if (showBirkotSection) {
       if (!hasCoreBirkotOnPage && hasTorahBlockOnPage) {
-        return `Birkot HaTorah & Mishnayot · ${nusachMeta.label}`;
+        return `${translateByKey('title_birkot_hatorah', primaryTitleLang, 'Birkot HaTorah & Mishnayot')} · ${nusachMeta.label}`;
       }
-      return `Morning Blessings · ${nusachMeta.label}`;
+      return `${translateByKey('sub_birkot_only', primaryTitleLang, 'Morning Blessings')} · ${nusachMeta.label}`;
     }
     if (showShemaSection) {
-      return `Kriat Shema · ${nusachMeta.label}`;
+      return `${translateByKey('sub_shema_only', primaryTitleLang, 'Kriat Shema')} · ${nusachMeta.label}`;
     }
     return nusachMeta.label;
   })();
@@ -376,7 +399,7 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
                     letterSpacing: 'normal',
                   }}
                 >
-                  {prayer.englishTitle}
+                  {translateByKey(`title_${prayer.id}`, primaryTitleLang, prayer.englishTitle)}
                 </span>
               )}
               <span
@@ -400,21 +423,18 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
           >
             {renderStyledHebrewParagraph(prayer.hebrewText)}
           </p>
-          {showEnglishBody && (
-            <p
-              dir="ltr"
-              className="mt-1 text-left"
-              style={{
-                fontFamily: 'var(--font-latin-card)',
-                color: config.colors.mutedColor,
-                fontSize: `${Math.max(7.2, Math.round(config.fontSizePt * 0.7 * 10) / 10)}pt`,
-                lineHeight: 1.35,
-                letterSpacing: 'normal',
-              }}
-            >
-              {prayer.englishText}
-            </p>
-          )}
+          <PrayerAuxLines
+            hebrewSource={prayer.hebrewText}
+            englishText={prayer.englishText}
+            translationKey={prayer.id}
+            showTransliteration={showTranslit}
+            transliterationStyle={translitStyle}
+            translationLanguages={activeTranslationLangs}
+            fontSizePt={config.fontSizePt}
+            auxFontScale={auxFontScale}
+            mutedColor={config.colors.mutedColor}
+            accentColor={config.colors.accentColor}
+          />
         </div>
       );
     }
@@ -443,7 +463,7 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
                 letterSpacing: 'normal',
               }}
             >
-              {prayer.englishTitle}
+              {translateByKey(`title_${prayer.id}`, primaryTitleLang, prayer.englishTitle)}
             </span>
           )}
         </div>
@@ -455,21 +475,18 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
         >
           {renderStyledHebrewParagraph(prayer.hebrewText)}
         </p>
-        {showEnglishBody && (
-          <p
-            dir="ltr"
-            className="mt-0.5 text-left"
-            style={{
-              fontFamily: 'var(--font-latin-card)',
-              color: config.colors.mutedColor,
-              fontSize: `${Math.max(6.8, Math.round(config.fontSizePt * 0.74 * 10) / 10)}pt`,
-              lineHeight: 1.35,
-              letterSpacing: 'normal',
-            }}
-          >
-            {prayer.englishText}
-          </p>
-        )}
+        <PrayerAuxLines
+          hebrewSource={prayer.hebrewText}
+          englishText={prayer.englishText}
+          translationKey={prayer.id}
+          showTransliteration={showTranslit}
+          transliterationStyle={translitStyle}
+          translationLanguages={activeTranslationLangs}
+          fontSizePt={config.fontSizePt}
+          auxFontScale={auxFontScale}
+          mutedColor={config.colors.mutedColor}
+          accentColor={config.colors.accentColor}
+        />
       </div>
     );
   };
@@ -671,7 +688,11 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
             >
               {renderZoneHeader(
                 aliyahData.beforeReading.hebrewTitle,
-                aliyahData.beforeReading.englishTitle,
+                translateByKey(
+                  'title_aliyah_before',
+                  primaryTitleLang,
+                  aliyahData.beforeReading.englishTitle
+                ),
                 beforePalette,
                 'birkot_hatorah',
                 'לִפְנֵי'
@@ -735,20 +756,22 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
                   </span>
                   {fmt(aliyahData.beforeReading.barchuOlehHebrew)}
                 </p>
-                {showEnglishBody && (
-                  <p
-                    dir="ltr"
-                    className="mt-0.5 text-left italic"
-                    style={{
-                      fontFamily: 'var(--font-latin-card)',
-                      color: config.colors.mutedColor,
-                      fontSize: `${Math.max(7, Math.round(config.fontSizePt * 0.72 * 10) / 10)}pt`,
-                      letterSpacing: 'normal',
-                    }}
-                  >
-                    Oleh: {aliyahData.beforeReading.barchuOlehEnglish}
-                  </p>
-                )}
+                <PrayerAuxLines
+                  hebrewSource={aliyahData.beforeReading.barchuOlehHebrew}
+                  englishText={
+                    activeTranslationLangs.includes('en')
+                      ? `Oleh: ${aliyahData.beforeReading.barchuOlehEnglish}`
+                      : undefined
+                  }
+                  showTransliteration={showTranslit}
+                  transliterationStyle={translitStyle}
+                  translationLanguages={activeTranslationLangs.includes('en') ? ['en'] : []}
+                  fontSizePt={config.fontSizePt}
+                  auxFontScale={auxFontScale}
+                  mutedColor={config.colors.mutedColor}
+                  accentColor={beforePalette.title}
+                  compact
+                />
 
                 <p
                   className="mt-1"
@@ -771,44 +794,44 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
                     {fmt(aliyahData.beforeReading.barchuCongHebrew)}
                   </span>
                 </p>
-                {showEnglishBody && (
-                  <p
-                    dir="ltr"
-                    className="mt-0.5 text-left italic"
-                    style={{
-                      fontFamily: 'var(--font-latin-card)',
-                      color: config.colors.mutedColor,
-                      fontSize: `${Math.max(7, Math.round(config.fontSizePt * 0.72 * 10) / 10)}pt`,
-                      letterSpacing: 'normal',
-                    }}
-                  >
-                    {aliyahData.beforeReading.olehRepeatsBarchu
-                      ? 'Congregation (and Oleh repeats): '
-                      : 'Congregation responds: '}
-                    {aliyahData.beforeReading.barchuCongEnglish}
-                  </p>
-                )}
+                <PrayerAuxLines
+                  hebrewSource={aliyahData.beforeReading.barchuCongHebrew}
+                  englishText={
+                    activeTranslationLangs.includes('en')
+                      ? `${
+                          aliyahData.beforeReading.olehRepeatsBarchu
+                            ? 'Congregation (and Oleh repeats): '
+                            : 'Congregation responds: '
+                        }${aliyahData.beforeReading.barchuCongEnglish}`
+                      : undefined
+                  }
+                  showTransliteration={showTranslit}
+                  transliterationStyle={translitStyle}
+                  translationLanguages={activeTranslationLangs.includes('en') ? ['en'] : []}
+                  fontSizePt={config.fontSizePt}
+                  auxFontScale={auxFontScale}
+                  mutedColor={config.colors.mutedColor}
+                  accentColor={beforePalette.title}
+                  compact
+                />
               </div>
 
               {/* Asher Bachar Banu Blessing */}
               <p style={{ fontFamily: beforeFont, textAlign: config.textAlign }}>
                 {renderStyledHebrewParagraph(aliyahData.beforeReading.blessingHebrew)}
               </p>
-              {showEnglishBody && (
-                <p
-                  dir="ltr"
-                  className="mt-1 text-left"
-                  style={{
-                    fontFamily: 'var(--font-latin-card)',
-                    color: config.colors.mutedColor,
-                    fontSize: `${Math.max(7.2, Math.round(config.fontSizePt * 0.74 * 10) / 10)}pt`,
-                    lineHeight: 1.36,
-                    letterSpacing: 'normal',
-                  }}
-                >
-                  {aliyahData.beforeReading.blessingEnglish}
-                </p>
-              )}
+              <PrayerAuxLines
+                hebrewSource={aliyahData.beforeReading.blessingHebrew}
+                englishText={aliyahData.beforeReading.blessingEnglish}
+                translationKey="aliyah_before"
+                showTransliteration={showTranslit}
+                transliterationStyle={translitStyle}
+                translationLanguages={activeTranslationLangs}
+                fontSizePt={config.fontSizePt}
+                auxFontScale={auxFontScale}
+                mutedColor={config.colors.mutedColor}
+                accentColor={beforePalette.title}
+              />
 
               {aliyahData.beforeReading.customNoteHebrew && (
                 <p
@@ -844,7 +867,11 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
             >
               {renderZoneHeader(
                 aliyahData.afterReading.hebrewTitle,
-                aliyahData.afterReading.englishTitle,
+                translateByKey(
+                  'title_aliyah_after',
+                  primaryTitleLang,
+                  aliyahData.afterReading.englishTitle
+                ),
                 afterPalette,
                 'torah_tzivah',
                 'לְאַחַר'
@@ -853,21 +880,18 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
               <p style={{ fontFamily: afterFont, textAlign: config.textAlign }}>
                 {renderStyledHebrewParagraph(aliyahData.afterReading.blessingHebrew)}
               </p>
-              {showEnglishBody && (
-                <p
-                  dir="ltr"
-                  className="mt-1 text-left"
-                  style={{
-                    fontFamily: 'var(--font-latin-card)',
-                    color: config.colors.mutedColor,
-                    fontSize: `${Math.max(7.2, Math.round(config.fontSizePt * 0.74 * 10) / 10)}pt`,
-                    lineHeight: 1.36,
-                    letterSpacing: 'normal',
-                  }}
-                >
-                  {aliyahData.afterReading.blessingEnglish}
-                </p>
-              )}
+              <PrayerAuxLines
+                hebrewSource={aliyahData.afterReading.blessingHebrew}
+                englishText={aliyahData.afterReading.blessingEnglish}
+                translationKey="aliyah_after"
+                showTransliteration={showTranslit}
+                transliterationStyle={translitStyle}
+                translationLanguages={activeTranslationLangs}
+                fontSizePt={config.fontSizePt}
+                auxFontScale={auxFontScale}
+                mutedColor={config.colors.mutedColor}
+                accentColor={afterPalette.title}
+              />
             </div>
           </>
         )}
@@ -884,7 +908,11 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
           >
             {renderZoneHeader(
               aliyahData.birkatHaGomel.hebrewTitle,
-              aliyahData.birkatHaGomel.englishTitle,
+              translateByKey(
+                'title_birkat_hagomel',
+                primaryTitleLang,
+                aliyahData.birkatHaGomel.englishTitle
+              ),
               gomelPalette,
               'shema',
               'הַגּוֹמֵל'
@@ -893,21 +921,18 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
             <p style={{ fontFamily: gomelFont, textAlign: config.textAlign }}>
               {renderStyledHebrewParagraph(aliyahData.birkatHaGomel.blessingHebrew)}
             </p>
-            {showEnglishBody && (
-              <p
-                dir="ltr"
-                className="mt-1 text-left"
-                style={{
-                  fontFamily: 'var(--font-latin-card)',
-                  color: config.colors.mutedColor,
-                  fontSize: `${Math.max(7.2, Math.round(config.fontSizePt * 0.74 * 10) / 10)}pt`,
-                  lineHeight: 1.36,
-                  letterSpacing: 'normal',
-                }}
-              >
-                {aliyahData.birkatHaGomel.blessingEnglish}
-              </p>
-            )}
+            <PrayerAuxLines
+              hebrewSource={aliyahData.birkatHaGomel.blessingHebrew}
+              englishText={aliyahData.birkatHaGomel.blessingEnglish}
+              translationKey="birkat_hagomel"
+              showTransliteration={showTranslit}
+              transliterationStyle={translitStyle}
+              translationLanguages={activeTranslationLangs}
+              fontSizePt={config.fontSizePt}
+              auxFontScale={auxFontScale}
+              mutedColor={config.colors.mutedColor}
+              accentColor={gomelPalette.title}
+            />
 
             {/* Congregation Response Sub-Box */}
             <div
@@ -928,22 +953,22 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
                   {fmt(aliyahData.birkatHaGomel.congResponseHebrew)}
                 </span>
               </p>
-              {showEnglishBody && (
-                <p
-                  dir="ltr"
-                  className="mt-0.5 text-left italic"
-                  style={{
-                    fontFamily: 'var(--font-latin-card)',
-                    color: config.colors.mutedColor,
-                    fontSize: `${Math.max(7, Math.round(config.fontSizePt * 0.72 * 10) / 10)}pt`,
-                    lineHeight: 1.35,
-                    letterSpacing: 'normal',
-                  }}
-                >
-                  {aliyahData.birkatHaGomel.congResponseLabelEnglish}{' '}
-                  {aliyahData.birkatHaGomel.congResponseEnglish}
-                </p>
-              )}
+              <PrayerAuxLines
+                hebrewSource={aliyahData.birkatHaGomel.congResponseHebrew}
+                englishText={
+                  activeTranslationLangs.includes('en')
+                    ? `${aliyahData.birkatHaGomel.congResponseLabelEnglish} ${aliyahData.birkatHaGomel.congResponseEnglish}`
+                    : undefined
+                }
+                showTransliteration={showTranslit}
+                transliterationStyle={translitStyle}
+                translationLanguages={activeTranslationLangs.includes('en') ? ['en'] : []}
+                fontSizePt={config.fontSizePt}
+                auxFontScale={auxFontScale}
+                mutedColor={config.colors.mutedColor}
+                accentColor={gomelPalette.title}
+                compact
+              />
             </div>
           </div>
         )}
@@ -1003,28 +1028,30 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
                       letterSpacing: 'normal',
                     }}
                   >
-                    {torahPassages.birkatKohanim.englishTitle} · {torahPassages.birkatKohanim.source}
+                    {translateByKey(
+                      'title_birkat_kohanim',
+                      primaryTitleLang,
+                      torahPassages.birkatKohanim.englishTitle
+                    )}{' '}
+                    · {torahPassages.birkatKohanim.source}
                   </span>
                 </div>
               )}
               <p style={{ fontFamily: kohanimFont, textAlign: config.textAlign }}>
                 {renderStyledHebrewParagraph(torahPassages.birkatKohanim.hebrewText)}
               </p>
-              {showEnglishBody && (
-                <p
-                  dir="ltr"
-                  className="mt-0.5 text-left"
-                  style={{
-                    fontFamily: 'var(--font-latin-card)',
-                    color: config.colors.mutedColor,
-                    fontSize: `${Math.max(6.8, Math.round(config.fontSizePt * 0.74 * 10) / 10)}pt`,
-                    lineHeight: 1.35,
-                    letterSpacing: 'normal',
-                  }}
-                >
-                  {torahPassages.birkatKohanim.englishText}
-                </p>
-              )}
+              <PrayerAuxLines
+                hebrewSource={torahPassages.birkatKohanim.hebrewText}
+                englishText={torahPassages.birkatKohanim.englishText}
+                translationKey="birkat_kohanim"
+                showTransliteration={showTranslit}
+                transliterationStyle={translitStyle}
+                translationLanguages={activeTranslationLangs}
+                fontSizePt={config.fontSizePt}
+                auxFontScale={auxFontScale}
+                mutedColor={config.colors.mutedColor}
+                accentColor={config.colors.accentColor}
+              />
             </div>
 
             {/* Oral Torah Mishnayot: Peah 1:1 & Shabbat 127a (Eilu Devarim) */}
@@ -1058,39 +1085,31 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
               <p style={{ fontFamily: peahFont, textAlign: config.textAlign }}>
                 {renderStyledHebrewParagraph(torahPassages.mishnayot.peahHebrew)}
               </p>
-              {showEnglishBody && (
-                <p
-                  dir="ltr"
-                  className="mt-0.5 text-left"
-                  style={{
-                    fontFamily: 'var(--font-latin-card)',
-                    color: config.colors.mutedColor,
-                    fontSize: `${Math.max(6.8, Math.round(config.fontSizePt * 0.74 * 10) / 10)}pt`,
-                    lineHeight: 1.35,
-                    letterSpacing: 'normal',
-                  }}
-                >
-                  {torahPassages.mishnayot.peahEnglish}
-                </p>
-              )}
+              <PrayerAuxLines
+                hebrewSource={torahPassages.mishnayot.peahHebrew}
+                englishText={torahPassages.mishnayot.peahEnglish}
+                showTransliteration={showTranslit}
+                transliterationStyle={translitStyle}
+                translationLanguages={activeTranslationLangs}
+                fontSizePt={config.fontSizePt}
+                auxFontScale={auxFontScale}
+                mutedColor={config.colors.mutedColor}
+                accentColor={config.colors.accentColor}
+              />
               <p className="mt-1" style={{ fontFamily: shabbatFont, textAlign: config.textAlign }}>
                 {renderStyledHebrewParagraph(torahPassages.mishnayot.shabbatHebrew)}
               </p>
-              {showEnglishBody && (
-                <p
-                  dir="ltr"
-                  className="mt-0.5 text-left"
-                  style={{
-                    fontFamily: 'var(--font-latin-card)',
-                    color: config.colors.mutedColor,
-                    fontSize: `${Math.max(6.8, Math.round(config.fontSizePt * 0.74 * 10) / 10)}pt`,
-                    lineHeight: 1.35,
-                    letterSpacing: 'normal',
-                  }}
-                >
-                  {torahPassages.mishnayot.shabbatEnglish}
-                </p>
-              )}
+              <PrayerAuxLines
+                hebrewSource={torahPassages.mishnayot.shabbatHebrew}
+                englishText={torahPassages.mishnayot.shabbatEnglish}
+                showTransliteration={showTranslit}
+                transliterationStyle={translitStyle}
+                translationLanguages={activeTranslationLangs}
+                fontSizePt={config.fontSizePt}
+                auxFontScale={auxFontScale}
+                mutedColor={config.colors.mutedColor}
+                accentColor={config.colors.accentColor}
+              />
             </div>
           </div>
         )}
@@ -1109,8 +1128,8 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
             ? 'בִּרְכוֹת הַתּוֹרָה וּמִשְׁנָיוֹת'
             : 'בִּרְכוֹת הַשַּׁחַר',
           !hasCoreBirkotOnPage && hasTorahBlockOnPage
-            ? 'Birkot HaTorah & Mishnayot'
-            : 'Birkot HaShachar'
+            ? translateByKey('title_birkot_hatorah', primaryTitleLang, 'Birkot HaTorah & Mishnayot')
+            : translateByKey('title_birkot_hashachar', primaryTitleLang, 'Birkot HaShachar')
         )}
 
       {selectedOpeningList.map((prayer) => renderPrayerCard(prayer))}
@@ -1124,7 +1143,7 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
             <SectionDivider style={config.dividerStyle} color={config.colors.accentColor} />
           )}
 
-          {config.compactBlessings ? (
+          {config.compactBlessings && activeTranslationLangs.length === 0 && !showTranslit ? (
             <div style={{ textAlign: config.textAlign }}>
               {morningBlessings.map((blessing, idx) => {
                 const isLast = blessing.isConcluding;
@@ -1211,21 +1230,24 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
                         ? renderStyledHebrewParagraph(blessing.hebrewText)
                         : formatted}
                     </p>
-                    {showEnglishBody && (
-                      <p
-                        dir="ltr"
-                        className="mt-0.5 text-left"
-                        style={{
-                          fontFamily: 'var(--font-latin-card)',
-                          color: config.colors.mutedColor,
-                          fontSize: `${Math.max(6.6, Math.round(config.fontSizePt * 0.72 * 10) / 10)}pt`,
-                          lineHeight: 1.3,
-                          letterSpacing: 'normal',
-                        }}
-                      >
-                        Blessed are You… {blessing.englishText}
-                      </p>
-                    )}
+                    <PrayerAuxLines
+                      hebrewSource={blessing.hebrewText}
+                      englishText={`${BLESSED_PREFIX.en} ${blessing.englishText}`}
+                      customTranslator={(lang) =>
+                        `${BLESSED_PREFIX[lang]} ${translateMorningBlessing(
+                          blessing.englishText,
+                          lang
+                        )}`
+                      }
+                      showTransliteration={showTranslit}
+                      transliterationStyle={translitStyle}
+                      translationLanguages={activeTranslationLangs}
+                      fontSizePt={config.fontSizePt}
+                      auxFontScale={auxFontScale}
+                      mutedColor={config.colors.mutedColor}
+                      accentColor={config.colors.accentColor}
+                      compact
+                    />
                   </div>
                 );
               })}
@@ -1256,7 +1278,10 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
   const shemaBlock = showShemaSection ? (
     <section className="break-inside-auto" dir="rtl">
       {showBirkotSection &&
-        renderSectionHeader('קְרִיאַת שְׁמַע', 'Kriat Shema')}
+        renderSectionHeader(
+          'קְרִיאַת שְׁמַע',
+          translateByKey('title_shema', primaryTitleLang, 'Kriat Shema')
+        )}
 
       {config.sections.elMelechNeeman && (
         <div className="mb-1.5 text-center">
@@ -1346,20 +1371,19 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
           </span>
         </p>
 
-        {showEnglishBody && (
-          <p
-            dir="ltr"
-            className="mt-1 italic"
-            style={{
-              fontFamily: 'var(--font-latin-card)',
-              color: config.colors.mutedColor,
-              fontSize: `${Math.max(7.2, Math.round(config.fontSizePt * 0.78 * 10) / 10)}pt`,
-              letterSpacing: 'normal',
-            }}
-          >
-            {shemaData.openingVerse.english}
-          </p>
-        )}
+        <PrayerAuxLines
+          hebrewSource={`${shemaData.openingVerse.beforeAyin}${shemaData.openingVerse.ayin}${shemaData.openingVerse.middle}${shemaData.openingVerse.beforeDalet}${shemaData.openingVerse.dalet}`}
+          englishText={shemaData.openingVerse.english}
+          translationKey="shema_opening"
+          showTransliteration={showTranslit}
+          transliterationStyle={translitStyle}
+          translationLanguages={activeTranslationLangs}
+          fontSizePt={config.fontSizePt}
+          auxFontScale={auxFontScale}
+          mutedColor={config.colors.mutedColor}
+          accentColor={config.colors.accentColor}
+          align="center"
+        />
 
         <p
           className="mt-1 font-medium"
@@ -1374,20 +1398,20 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
         >
           {fmt(shemaData.baruchShem.hebrew)}
         </p>
-        {showEnglishBody && (
-          <p
-            dir="ltr"
-            className="mt-0.5 italic"
-            style={{
-              fontFamily: 'var(--font-latin-card)',
-              color: config.colors.mutedColor,
-              fontSize: `${Math.max(6.8, Math.round(config.fontSizePt * 0.7 * 10) / 10)}pt`,
-              letterSpacing: 'normal',
-            }}
-          >
-            {shemaData.baruchShem.english}
-          </p>
-        )}
+        <PrayerAuxLines
+          hebrewSource={shemaData.baruchShem.hebrew}
+          englishText={shemaData.baruchShem.english}
+          translationKey="baruch_shem"
+          showTransliteration={showTranslit}
+          transliterationStyle={translitStyle}
+          translationLanguages={activeTranslationLangs}
+          fontSizePt={config.fontSizePt}
+          auxFontScale={auxFontScale}
+          mutedColor={config.colors.mutedColor}
+          accentColor={config.colors.accentColor}
+          align="center"
+          compact
+        />
       </div>
 
       {/* Three Paragraphs of Kriat Shema */}
@@ -1425,21 +1449,18 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
                 <p style={{ fontFamily: shemaParaFont, textAlign: config.textAlign }}>
                   {renderStyledHebrewParagraph(para.hebrew)}
                 </p>
-                {showEnglishBody && (
-                  <p
-                    dir="ltr"
-                    className="mt-1 text-left"
-                    style={{
-                      fontFamily: 'var(--font-latin-card)',
-                      color: config.colors.mutedColor,
-                      fontSize: `${Math.max(6.8, Math.round(config.fontSizePt * 0.74 * 10) / 10)}pt`,
-                      lineHeight: 1.36,
-                      letterSpacing: 'normal',
-                    }}
-                  >
-                    {para.english}
-                  </p>
-                )}
+                <PrayerAuxLines
+                  hebrewSource={para.hebrew}
+                  englishText={para.english}
+                  translationKey={para.id}
+                  showTransliteration={showTranslit}
+                  transliterationStyle={translitStyle}
+                  translationLanguages={activeTranslationLangs}
+                  fontSizePt={config.fontSizePt}
+                  auxFontScale={auxFontScale}
+                  mutedColor={config.colors.mutedColor}
+                  accentColor={config.colors.accentColor}
+                />
               </div>
             );
           })}
@@ -1456,20 +1477,20 @@ export const BrachaCardSheet: React.FC<BrachaCardSheetProps> = ({
             >
               {fmt(shemaData.closingEmet.hebrew)}
             </p>
-            {showEnglishBody && (
-              <p
-                dir="ltr"
-                className="italic"
-                style={{
-                  fontFamily: 'var(--font-latin-card)',
-                  color: config.colors.mutedColor,
-                  fontSize: `${Math.max(6.8, Math.round(config.fontSizePt * 0.72 * 10) / 10)}pt`,
-                  letterSpacing: 'normal',
-                }}
-              >
-                {shemaData.closingEmet.english}
-              </p>
-            )}
+            <PrayerAuxLines
+              hebrewSource={shemaData.closingEmet.hebrew}
+              englishText={shemaData.closingEmet.english}
+              translationKey="closing_emet"
+              showTransliteration={showTranslit}
+              transliterationStyle={translitStyle}
+              translationLanguages={activeTranslationLangs}
+              fontSizePt={config.fontSizePt}
+              auxFontScale={auxFontScale}
+              mutedColor={config.colors.mutedColor}
+              accentColor={config.colors.accentColor}
+              align="center"
+              compact
+            />
           </div>
         </div>
       )}

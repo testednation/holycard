@@ -10,6 +10,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { AppLanguage, TranslationLanguage, UI_STRINGS } from '../../data/languages';
 import { NUSACH_META, NUSACH_ORDER } from '../../data/liturgy';
 import { HEBREW_FONTS, sanitizeHebrewFontId } from '../../data/presets';
 import { DesignPreset, DivineNameFormat, Orientation, PrintSides } from '../../types/card';
@@ -32,6 +33,7 @@ import {
 } from './types';
 
 const MISHEBERACH_STORAGE_KEY = 'siddur_press_misheberach_card_v1';
+let lastHandledMiSheberachLangTick = 0;
 
 function sanitizeDivineName(value: unknown): DivineNameFormat {
   return value === 'heh' ? 'heh' : 'double_yud';
@@ -42,9 +44,22 @@ function loadSavedConfig(): MiSheberachCardConfig {
     const raw = localStorage.getItem(MISHEBERACH_STORAGE_KEY);
     if (!raw) return DEFAULT_MISHEBERACH_CONFIG;
     const parsed = JSON.parse(raw) as Partial<MiSheberachCardConfig>;
+    const migratedLangs: TranslationLanguage[] = Array.isArray(parsed.translationLanguages)
+      ? parsed.translationLanguages
+      : parsed.languageMode === 'hebrew_english'
+      ? ['en']
+      : DEFAULT_MISHEBERACH_CONFIG.translationLanguages;
     return {
       ...DEFAULT_MISHEBERACH_CONFIG,
       ...parsed,
+      translationLanguages: migratedLangs,
+      showTransliteration: Boolean(parsed.showTransliteration),
+      transliterationStyle:
+        parsed.transliterationStyle ?? DEFAULT_MISHEBERACH_CONFIG.transliterationStyle,
+      auxFontScale:
+        typeof parsed.auxFontScale === 'number'
+          ? parsed.auxFontScale
+          : DEFAULT_MISHEBERACH_CONFIG.auxFontScale,
       divineName: sanitizeDivineName(parsed.divineName),
       hebrewFont: sanitizeHebrewFontId(parsed.hebrewFont, DEFAULT_MISHEBERACH_CONFIG.hebrewFont),
       secondaryHebrewFont: sanitizeHebrewFontId(
@@ -87,12 +102,17 @@ interface BinaryBound {
 interface MiSheberachStudioProps {
   resetSignal: number;
   onPrintSidesChange?: (isDouble: boolean) => void;
+  uiLang?: AppLanguage;
+  headerLangSync?: { lang: AppLanguage; tick: number } | null;
 }
 
 export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
   resetSignal,
   onPrintSidesChange,
+  uiLang = 'en',
+  headerLangSync = null,
 }) => {
+  const ui = UI_STRINGS[uiLang];
   const [config, setConfig] = useState<MiSheberachCardConfig>(loadSavedConfig);
   const [activeTab, setActiveTab] = useState<MiSheberachInspectorTab>('liturgy');
   const [zoomMode, setZoomMode] = useState<'fit' | number>('fit');
@@ -144,6 +164,30 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
       setZoomMode('fit');
     }
   }, [resetSignal]);
+
+  // Sync card language when header flag is changed with "Show selected language on cards"
+  useEffect(() => {
+    if (!headerLangSync || headerLangSync.tick === lastHandledMiSheberachLangTick) return;
+    lastHandledMiSheberachLangTick = headerLangSync.tick;
+    const lang = headerLangSync.lang;
+    setConfig((prev) => {
+      if (lang === 'he') {
+        return {
+          ...prev,
+          translationLanguages: [],
+          languageMode: 'hebrew_only',
+        };
+      }
+      return {
+        ...prev,
+        translationLanguages: [lang],
+        languageMode: 'hebrew_english',
+        ...(lang === 'ru' && prev.showTransliteration
+          ? { transliterationStyle: 'cyrillic' as const }
+          : {}),
+      };
+    });
+  }, [headerLangSync]);
 
   useEffect(() => {
     const styleId = 'dynamic-letter-page-orientation';
@@ -453,6 +497,7 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
           onUpdateColor={handleUpdateColor}
           onAutoFit={startAutoFit}
           isAutoFitting={isAutoFitting}
+          uiLang={uiLang}
         />
       </div>
 
@@ -461,13 +506,13 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
         <div className="no-print fixed inset-0 z-40 flex lg:hidden">
           <div className="h-full w-full max-w-sm shadow-2xl">
             <div className="flex items-center justify-between border-b border-stone-200 bg-[#FBF9F5] px-4 py-3">
-              <span className="text-sm font-semibold text-stone-900">Customize Mi Sheberach</span>
+              <span className="text-sm font-semibold text-stone-900">{ui.customize}</span>
               <button
                 type="button"
                 onClick={() => setMobilePanelOpen(false)}
                 className="rounded-md px-2.5 py-1 text-xs font-medium text-stone-600 hover:bg-stone-200/70 hover:text-stone-950"
               >
-                Done
+                {ui.done}
               </button>
             </div>
             <div className="h-[calc(100%-49px)]">
@@ -484,6 +529,7 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
                 onUpdateColor={handleUpdateColor}
                 onAutoFit={startAutoFit}
                 isAutoFitting={isAutoFitting}
+                uiLang={uiLang}
               />
             </div>
           </div>
@@ -506,7 +552,7 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
               className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50 lg:hidden"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>Customize</span>
+              <span>{ui.customize}</span>
             </button>
 
             {/* Quick Nusach Switcher */}
@@ -538,7 +584,7 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
                     : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
-                1 Page
+                {ui.onePage}
               </button>
               <button
                 type="button"
@@ -549,7 +595,7 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
                     : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
-                2 Pages
+                {ui.twoPages}
               </button>
             </div>
 
@@ -564,7 +610,7 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
                     : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
-                Portrait
+                {ui.portrait}
               </button>
               <button
                 type="button"
@@ -575,7 +621,7 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
                     : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
-                Landscape
+                {ui.landscape}
               </button>
             </div>
 
@@ -608,7 +654,7 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
               <div className="flex items-center gap-2 text-xs font-medium text-amber-800">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">
-                  {isDoubleSided ? 'Side overflows sheet' : 'Text overflows 1 page'}
+                  {isDoubleSided ? ui.overflowsSide : ui.overflowsOne}
                 </span>
                 <button
                   type="button"
@@ -617,17 +663,17 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
                   className="rounded border border-amber-800/30 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100 whitespace-nowrap"
                 >
                   {isAutoFitting
-                    ? 'Fitting…'
+                    ? ui.fitting
                     : isDoubleSided
-                    ? 'Auto-Fit Both Sides'
-                    : 'Auto-Fit Page'}
+                    ? ui.autoFitBoth
+                    : ui.autoFit}
                 </button>
               </div>
             ) : (
               <div className="flex items-center gap-2 text-xs text-stone-600">
                 <span className="hidden items-center gap-1 xl:inline-flex">
                   <Check className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>{isDoubleSided ? 'Fits 2 Duplex Pages' : 'Fits 1 Letter Page'}</span>
+                  <span>{isDoubleSided ? ui.fitsTwoPages : ui.fitsOnePage}</span>
                 </span>
                 <button
                   type="button"
@@ -638,10 +684,10 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
                   <Maximize2 className="h-3 w-3" />
                   <span>
                     {isAutoFitting
-                      ? 'Fitting…'
+                      ? ui.fitting
                       : isDoubleSided
-                      ? 'Auto-Fit Both Sides'
-                      : 'Auto-Fit'}
+                      ? ui.autoFitBoth
+                      : ui.autoFit}
                   </span>
                 </button>
               </div>
@@ -665,7 +711,7 @@ export const MiSheberachStudio: React.FC<MiSheberachStudioProps> = ({
               ) : (
                 <Ruler className="h-3.5 w-3.5 shrink-0" />
               )}
-              <span>Preview Mode</span>
+              <span>{previewMode ? ui.exitPreview : ui.preview}</span>
             </button>
 
             <div className="h-4 w-px bg-stone-300" aria-hidden="true" />
