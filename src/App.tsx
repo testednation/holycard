@@ -14,8 +14,22 @@ import {
 import { BrachaCardSheet } from './components/BrachaCardSheet';
 import { InspectorPanel, InspectorTab } from './components/InspectorPanel';
 import { LanguageFlagMenu } from './components/LanguageFlagMenu';
+import { ModuleSelectionId, ModuleSwitcherMenu } from './components/ModuleSwitcherMenu';
+import { PrintExportMenu } from './components/PrintExportMenu';
+import { StudioSuiteDrawer } from './components/StudioSuiteDrawer';
+import { PrintFormatProvider } from './context/PrintFormatContext';
+import {
+  SharedVisualTheme,
+  StudioSuiteProvider,
+  useStudioSuite,
+} from './context/StudioSuiteContext';
 import { KiddushStudio } from './modules/kiddush/KiddushStudio';
 import { MiSheberachStudio } from './modules/misheberach/MiSheberachStudio';
+import { BritMilahStudio } from './modules/britmilah/BritMilahStudio';
+import { ChuppahStudio } from './modules/chuppah/ChuppahStudio';
+import { HadlakatNeirotStudio } from './modules/hadlakatneirot/HadlakatNeirotStudio';
+import { BirkatHaMazonStudio } from './modules/birkathamazon/BirkatHaMazonStudio';
+import { HavdalahStudio } from './modules/havdalah/HavdalahStudio';
 import { AppLanguage, TranslationLanguage, UI_STRINGS } from './data/languages';
 import { NUSACH_META, NUSACH_ORDER } from './data/liturgy';
 import {
@@ -192,11 +206,70 @@ interface BinaryBound {
   current: number;
 }
 
+const SuiteSyncBridge: React.FC<{
+  drawerOpen: boolean;
+  onCloseDrawer: () => void;
+  activeModule: ModuleSelectionId;
+  onSelectModule: (id: ModuleSelectionId) => void;
+  onThemeBroadcast: (theme: SharedVisualTheme, tick: number) => void;
+}> = ({ drawerOpen, onCloseDrawer, activeModule, onSelectModule, onThemeBroadcast }) => {
+  const { themeSyncSignal, importedNotice, dismissImportedNotice } = useStudioSuite();
+  const lastTickRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!themeSyncSignal || themeSyncSignal.tick === lastTickRef.current) return;
+    lastTickRef.current = themeSyncSignal.tick;
+    onThemeBroadcast(themeSyncSignal.theme, themeSyncSignal.tick);
+  }, [themeSyncSignal, onThemeBroadcast]);
+
+  return (
+    <>
+      {importedNotice && (
+        <div className="no-print fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-950 shadow-lg">
+          <span>{importedNotice}</span>
+          <button
+            type="button"
+            onClick={dismissImportedNotice}
+            className="text-emerald-700 hover:text-emerald-950"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+      <StudioSuiteDrawer
+        open={drawerOpen}
+        onClose={onCloseDrawer}
+        activeModule={activeModule}
+        onSelectModule={onSelectModule}
+      />
+    </>
+  );
+};
+
 export default function App() {
-  const [activeModule, setActiveModule] = useState<'bracha' | 'kiddush' | 'misheberach'>(() => {
+  const [activeModule, setActiveModule] = useState<
+    | 'bracha'
+    | 'kiddush'
+    | 'hadlakatneirot'
+    | 'birkathamazon'
+    | 'havdalah'
+    | 'misheberach'
+    | 'britmilah'
+    | 'chuppah'
+  >(() => {
     try {
       const saved = localStorage.getItem('siddur_press_active_module_v1');
-      if (saved === 'kiddush' || saved === 'misheberach') return saved;
+      if (
+        saved === 'kiddush' ||
+        saved === 'hadlakatneirot' ||
+        saved === 'birkathamazon' ||
+        saved === 'havdalah' ||
+        saved === 'misheberach' ||
+        saved === 'britmilah' ||
+        saved === 'chuppah'
+      ) {
+        return saved;
+      }
       return 'bracha';
     } catch {
       return 'bracha';
@@ -204,8 +277,18 @@ export default function App() {
   });
   const [kiddushIsDouble, setKiddushIsDouble] = useState<boolean>(true);
   const [kiddushResetSignal, setKiddushResetSignal] = useState<number>(0);
+  const [hadlakatIsDouble, setHadlakatIsDouble] = useState<boolean>(false);
+  const [hadlakatResetSignal, setHadlakatResetSignal] = useState<number>(0);
+  const [bencherIsDouble, setBencherIsDouble] = useState<boolean>(true);
+  const [bencherResetSignal, setBencherResetSignal] = useState<number>(0);
+  const [havdalahIsDouble, setHavdalahIsDouble] = useState<boolean>(false);
+  const [havdalahResetSignal, setHavdalahResetSignal] = useState<number>(0);
   const [miSheberachIsDouble, setMiSheberachIsDouble] = useState<boolean>(false);
   const [miSheberachResetSignal, setMiSheberachResetSignal] = useState<number>(0);
+  const [britMilahIsDouble, setBritMilahIsDouble] = useState<boolean>(true);
+  const [britMilahResetSignal, setBritMilahResetSignal] = useState<number>(0);
+  const [chuppahIsDouble, setChuppahIsDouble] = useState<boolean>(true);
+  const [chuppahResetSignal, setChuppahResetSignal] = useState<number>(0);
 
   const [config, setConfig] = useState<CardConfig>(loadSavedConfig);
   const [savedPresets, setSavedPresets] = useState<SavedPreset[]>(loadSavedPresets);
@@ -225,6 +308,24 @@ export default function App() {
   const [headerLangSync, setHeaderLangSync] = useState<{ lang: AppLanguage; tick: number } | null>(
     null
   );
+  const [suiteDrawerOpen, setSuiteDrawerOpen] = useState<boolean>(false);
+  const [suiteThemeTick, setSuiteThemeTick] = useState<number>(0);
+
+  const handleThemeBroadcast = useCallback((theme: SharedVisualTheme, tick: number) => {
+    setConfig((prev) => ({
+      ...prev,
+      presetId: theme.id,
+      colors: { ...theme.colors },
+      borderStyle: theme.borderStyle,
+      emblemStyle: theme.emblemStyle,
+      paperTexture: theme.paperTexture,
+      hebrewFont: theme.hebrewFont,
+      headingFont: theme.headingFont,
+      headerStyle: theme.headerStyle,
+      dividerStyle: theme.dividerStyle,
+    }));
+    setSuiteThemeTick(tick);
+  }, []);
 
   const ui = UI_STRINGS[uiLang];
 
@@ -1015,103 +1116,121 @@ export default function App() {
   const activeFontName =
     HEBREW_FONTS.find((f) => f.id === config.hebrewFont)?.name ?? 'Frank Ruhl Libre';
 
+  const activeSelectionId: ModuleSelectionId =
+    activeModule === 'kiddush'
+      ? 'kiddush'
+      : activeModule === 'hadlakatneirot'
+      ? 'hadlakatneirot'
+      : activeModule === 'birkathamazon'
+      ? 'birkathamazon'
+      : activeModule === 'havdalah'
+      ? 'havdalah'
+      : activeModule === 'misheberach'
+      ? 'misheberach'
+      : activeModule === 'britmilah'
+      ? 'britmilah'
+      : activeModule === 'chuppah'
+      ? 'chuppah'
+      : config.kidFriendly
+      ? 'kid_friendly'
+      : config.scope === 'birkot_hatorah'
+      ? 'aliyah'
+      : 'bracha';
+
+  const handleSelectModule = useCallback(
+    (id: ModuleSelectionId) => {
+      if (id === 'bracha') {
+        setActiveModule('bracha');
+        handleScopeChange('both');
+      } else if (id === 'aliyah') {
+        setActiveModule('bracha');
+        handleScopeChange('birkot_hatorah');
+      } else if (id === 'kid_friendly') {
+        setActiveModule('bracha');
+        handleApplyKidFriendly('early');
+      } else {
+        setActiveModule(id);
+      }
+    },
+    [handleScopeChange, handleApplyKidFriendly]
+  );
+
+  const handleResetActiveModule = useCallback(() => {
+    if (activeModule === 'kiddush') {
+      setKiddushResetSignal((s) => s + 1);
+    } else if (activeModule === 'hadlakatneirot') {
+      setHadlakatResetSignal((s) => s + 1);
+    } else if (activeModule === 'birkathamazon') {
+      setBencherResetSignal((s) => s + 1);
+    } else if (activeModule === 'havdalah') {
+      setHavdalahResetSignal((s) => s + 1);
+    } else if (activeModule === 'misheberach') {
+      setMiSheberachResetSignal((s) => s + 1);
+    } else if (activeModule === 'britmilah') {
+      setBritMilahResetSignal((s) => s + 1);
+    } else if (activeModule === 'chuppah') {
+      setChuppahResetSignal((s) => s + 1);
+    } else {
+      handleReset();
+    }
+  }, [activeModule, handleReset]);
+
+  const activeIsDouble =
+    activeModule === 'kiddush'
+      ? kiddushIsDouble
+      : activeModule === 'hadlakatneirot'
+      ? hadlakatIsDouble
+      : activeModule === 'birkathamazon'
+      ? bencherIsDouble
+      : activeModule === 'havdalah'
+      ? havdalahIsDouble
+      : activeModule === 'misheberach'
+      ? miSheberachIsDouble
+      : activeModule === 'britmilah'
+      ? britMilahIsDouble
+      : activeModule === 'chuppah'
+      ? chuppahIsDouble
+      : isDoubleSided;
+
   return (
+    <PrintFormatProvider>
+    <StudioSuiteProvider activeModule={activeSelectionId} onJumpModule={handleSelectModule}>
     <div className="print-app-root flex h-screen flex-col overflow-hidden bg-[#EFECE5] text-stone-900">
       {/* Three-Zone Top Bar Contract */}
-      <header className="no-print flex h-15 shrink-0 items-center justify-between gap-8 border-b border-stone-200/90 bg-[#FBF9F5] px-6">
+      <header className="no-print flex h-15 shrink-0 items-center justify-between gap-4 sm:gap-8 border-b border-stone-200/90 bg-[#FBF9F5] px-4 sm:px-6">
         {/* Zone 1: Single-line Display Brand Wordmark */}
         <a
           href="#top"
           onClick={(e) => e.preventDefault()}
-          className="font-display text-2xl font-semibold tracking-tight text-stone-950 whitespace-nowrap shrink-0"
+          className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-stone-950 whitespace-nowrap shrink-0"
         >
           Siddur Press
         </a>
 
-        {/* Zone 2: Concise Single-Line Navigation Links */}
-        <nav className="hidden items-center gap-5 text-sm font-medium text-stone-600 md:flex">
+        {/* Zone 2: Unified Module Dropdown + Keepsake & Suite + Reset Action */}
+        <nav className="flex items-center gap-4 sm:gap-5 text-sm font-medium text-stone-600">
+          <ModuleSwitcherMenu
+            activeId={activeSelectionId}
+            onSelect={handleSelectModule}
+            uiLang={uiLang}
+          />
           <button
             type="button"
-            onClick={() => {
-              setActiveModule('bracha');
-              handleScopeChange('both');
-            }}
-            className={`whitespace-nowrap shrink-0 border-b-2 py-1 transition-colors ${
-              activeModule === 'bracha' && !config.kidFriendly && config.scope !== 'birkot_hatorah'
-                ? 'border-stone-900 text-stone-950'
-                : 'border-transparent hover:text-stone-900'
-            }`}
+            onClick={() => setSuiteDrawerOpen(true)}
+            className="whitespace-nowrap shrink-0 border-b-2 border-transparent py-1 text-stone-700 transition-colors hover:border-amber-700 hover:text-stone-950"
           >
-            {ui.navBracha}
+            Keepsake &amp; Suite
           </button>
           <button
             type="button"
-            onClick={() => {
-              setActiveModule('bracha');
-              handleScopeChange('birkot_hatorah');
-            }}
-            className={`whitespace-nowrap shrink-0 border-b-2 py-1 transition-colors ${
-              activeModule === 'bracha' && config.scope === 'birkot_hatorah'
-                ? 'border-stone-900 text-stone-950'
-                : 'border-transparent hover:text-stone-900'
-            }`}
-          >
-            {ui.navAliyah}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveModule('kiddush')}
-            className={`whitespace-nowrap shrink-0 border-b-2 py-1 transition-colors ${
-              activeModule === 'kiddush'
-                ? 'border-stone-900 text-stone-950'
-                : 'border-transparent hover:text-stone-900'
-            }`}
-          >
-            {ui.navKiddush}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveModule('misheberach')}
-            className={`whitespace-nowrap shrink-0 border-b-2 py-1 transition-colors ${
-              activeModule === 'misheberach'
-                ? 'border-stone-900 text-stone-950'
-                : 'border-transparent hover:text-stone-900'
-            }`}
-          >
-            {ui.navMiSheberach}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveModule('bracha');
-              handleApplyKidFriendly('early');
-            }}
-            className={`whitespace-nowrap shrink-0 border-b-2 py-1 transition-colors ${
-              activeModule === 'bracha' && config.kidFriendly
-                ? 'border-amber-600 text-stone-950'
-                : 'border-transparent hover:text-stone-900'
-            }`}
-          >
-            {ui.navKidFriendly}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (activeModule === 'kiddush') {
-                setKiddushResetSignal((s) => s + 1);
-              } else if (activeModule === 'misheberach') {
-                setMiSheberachResetSignal((s) => s + 1);
-              } else {
-                handleReset();
-              }
-            }}
-            className="whitespace-nowrap shrink-0 border-b-2 border-transparent py-1 text-stone-500 transition-colors hover:text-stone-900"
+            onClick={handleResetActiveModule}
+            className="hidden md:inline-block whitespace-nowrap shrink-0 border-b-2 border-transparent py-1 text-stone-500 transition-colors hover:text-stone-900"
           >
             {ui.navReset}
           </button>
         </nav>
 
-        {/* Zone 3: Language Flag Switcher + Single Primary Action */}
+        {/* Zone 3: Language Flag Switcher + Single Primary Print & Format Action */}
         <div className="flex items-center gap-2.5 shrink-0">
           <LanguageFlagMenu
             activeLang={uiLang}
@@ -1119,87 +1238,67 @@ export default function App() {
             applyToCard={applyHeaderLangToCards}
             onToggleApplyToCard={() => setApplyHeaderLangToCards((v) => !v)}
           />
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="inline-flex items-center gap-2 rounded-md bg-stone-900 px-4 py-2 text-xs font-semibold text-stone-50 whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            <span>
-              {(activeModule === 'kiddush'
-                ? kiddushIsDouble
-                : activeModule === 'misheberach'
-                ? miSheberachIsDouble
-                : isDoubleSided)
-                ? ui.printDouble
-                : ui.printSingle}
-            </span>
-          </button>
+          <PrintExportMenu
+            printLabel={activeIsDouble ? ui.printDouble : ui.printSingle}
+            filePrefix={`siddur-press-${activeSelectionId}`}
+          />
         </div>
       </header>
-
-      {/* Mobile Compact Module Switcher */}
-      <div className="no-print flex items-center gap-1 border-b border-stone-200/90 bg-[#FBF9F5] px-4 py-1.5 md:hidden">
-        <button
-          type="button"
-          onClick={() => {
-            setActiveModule('bracha');
-            handleScopeChange('both');
-          }}
-          className={`flex-1 rounded py-1 text-xs font-medium whitespace-nowrap ${
-            activeModule === 'bracha' && config.scope !== 'birkot_hatorah'
-              ? 'bg-stone-900 text-stone-50'
-              : 'text-stone-600'
-          }`}
-        >
-          {ui.navBracha}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setActiveModule('bracha');
-            handleScopeChange('birkot_hatorah');
-          }}
-          className={`flex-1 rounded py-1 text-xs font-medium whitespace-nowrap ${
-            activeModule === 'bracha' && config.scope === 'birkot_hatorah'
-              ? 'bg-stone-900 text-stone-50'
-              : 'text-stone-600'
-          }`}
-        >
-          {ui.navAliyah}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveModule('kiddush')}
-          className={`flex-1 rounded py-1 text-xs font-medium whitespace-nowrap ${
-            activeModule === 'kiddush' ? 'bg-stone-900 text-stone-50' : 'text-stone-600'
-          }`}
-        >
-          {ui.navKiddush}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveModule('misheberach')}
-          className={`flex-1 rounded py-1 text-xs font-medium whitespace-nowrap ${
-            activeModule === 'misheberach' ? 'bg-stone-900 text-stone-50' : 'text-stone-600'
-          }`}
-        >
-          {ui.navMiSheberach}
-        </button>
-      </div>
 
       {/* Main Studio Workspace */}
       {activeModule === 'kiddush' ? (
         <KiddushStudio
+          key={`kiddush-${suiteThemeTick}`}
           resetSignal={kiddushResetSignal}
           onPrintSidesChange={setKiddushIsDouble}
           uiLang={uiLang}
           headerLangSync={headerLangSync}
         />
+      ) : activeModule === 'hadlakatneirot' ? (
+        <HadlakatNeirotStudio
+          key={`hadlakat-${suiteThemeTick}`}
+          resetSignal={hadlakatResetSignal}
+          onPrintSidesChange={setHadlakatIsDouble}
+          uiLang={uiLang}
+          headerLangSync={headerLangSync}
+        />
+      ) : activeModule === 'birkathamazon' ? (
+        <BirkatHaMazonStudio
+          key={`bencher-${suiteThemeTick}`}
+          resetSignal={bencherResetSignal}
+          onPrintSidesChange={setBencherIsDouble}
+          uiLang={uiLang}
+          headerLangSync={headerLangSync}
+        />
+      ) : activeModule === 'havdalah' ? (
+        <HavdalahStudio
+          key={`havdalah-${suiteThemeTick}`}
+          resetSignal={havdalahResetSignal}
+          onPrintSidesChange={setHavdalahIsDouble}
+          uiLang={uiLang}
+          headerLangSync={headerLangSync}
+        />
       ) : activeModule === 'misheberach' ? (
         <MiSheberachStudio
+          key={`misheberach-${suiteThemeTick}`}
           resetSignal={miSheberachResetSignal}
           onPrintSidesChange={setMiSheberachIsDouble}
+          uiLang={uiLang}
+          headerLangSync={headerLangSync}
+        />
+      ) : activeModule === 'britmilah' ? (
+        <BritMilahStudio
+          key={`britmilah-${suiteThemeTick}`}
+          resetSignal={britMilahResetSignal}
+          onPrintSidesChange={setBritMilahIsDouble}
+          uiLang={uiLang}
+          headerLangSync={headerLangSync}
+        />
+      ) : activeModule === 'chuppah' ? (
+        <ChuppahStudio
+          key={`chuppah-${suiteThemeTick}`}
+          resetSignal={chuppahResetSignal}
+          onPrintSidesChange={setChuppahIsDouble}
           uiLang={uiLang}
           headerLangSync={headerLangSync}
         />
@@ -1631,6 +1730,15 @@ export default function App() {
         </main>
       </div>
       )}
+      <SuiteSyncBridge
+        drawerOpen={suiteDrawerOpen}
+        onCloseDrawer={() => setSuiteDrawerOpen(false)}
+        activeModule={activeSelectionId}
+        onSelectModule={handleSelectModule}
+        onThemeBroadcast={handleThemeBroadcast}
+      />
     </div>
+    </StudioSuiteProvider>
+    </PrintFormatProvider>
   );
 }

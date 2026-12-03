@@ -232,4 +232,82 @@
     width: 8.5in !important;
     height: 11in !important;
   }
+
+  /* When 4-Up Pocket Print Modal is open, print ONLY the 4-up cut sheet pages */
+  body:has(.pocket-4up-modal) .print-app-root > *:not(.pocket-4up-modal) {
+    display: none !important;
+  }
+
+  .pocket-4up-modal {
+    position: static !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    display: block !important;
+    inset: auto !important;
+  }
+
+  .pocket-4up-scroll {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .pocket-4up-letter-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+  }
 }
+
+/* Prepress Bleed & Corner Crop Marks (Preview + Print) */
+html[data-crop-marks="true"] .bracha-letter-sheet::before,
+html[data-crop-marks="true"] .bracha-letter-sheet::after {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  pointer-events: none;
+  z-index: 40;
+}
+
+html[data-crop-marks="true"] .bracha-letter-sheet::before {
+  background:
+    linear-gradient(to right, rgba(28, 25, 23, 0.7) 1px, transparent 1px) 0 0 / 16px 16px no-repeat,
+    linear-gradient(to bottom, rgba(28, 25, 23, 0.7) 1px, transparent 1px) 0 0 / 16px 16px no-repeat,
+    linear-gradient(to left, rgba(28, 25, 23, 0.7) 1px, transparent 1px) 100% 0 / 16px 16px no-repeat,
+    linear-gradient(to bottom, rgba(28, 25, 23, 0.7) 1px, transparent 1px) 100% 0 / 16px 16px no-repeat;
+}
+
+html[data-crop-marks="true"] .bracha-letter-sheet::after {
+  background:
+    linear-gradient(to right, rgba(28, 25, 23, 0.7) 1px, transparent 1px) 0 100% / 16px 16px no-repeat,
+    linear-gradient(to top, rgba(28, 25, 23, 0.7) 1px, transparent 1px) 0 100% / 16px 16px no-repeat,
+    linear-gradient(to left, rgba(28, 25, 23, 0.7) 1px, transparent 1px) 100% 100% / 16px 16px no-repeat,
+    linear-gradient(to top, rgba(28, 25, 23, 0.7) 1px, transparent 1px) 100% 100% / 16px 16px no-repeat;
+}
+
+/* Grayscale / B&W Laser Proofing Mode */
+html[data-grayscale-proof="true"] .bracha-letter-sheet {
+  filter: grayscale(100%) contrast(1.04);
+}
+
+/* Non-Printing Lamination & Trim Safe Zone Overlay (0.25in = 24px inset, screen-only) */
+@media screen {
+  html[data-lamination-safe="true"] .bracha-letter-sheet {
+    outline: 2px solid rgba(13, 148, 136, 0.35);
+    outline-offset: -24px;
+  }
+
+  html[data-lamination-safe="true"] .bracha-letter-sheet .lamination-safe-overlay {
+    display: block;
+  }
+}
+
+.lamination-safe-overlay {
+  display: none;
+}
+
+@media print {
+  html[data-lamination-safe="true"] .bracha-letter-sheet {
+    outline: none !important;
+  }
+}
+
+

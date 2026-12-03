@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { CardBorderFrame, CardEmblem, SectionDivider } from '../../components/CardOrnaments';
 import { PrayerAuxLines } from '../../components/PrayerAuxLines';
+import { useOptionalStudioSuite } from '../../context/StudioSuiteContext';
 import { TranslationLanguage } from '../../data/languages';
 import { NUSACH_META, stripNikud } from '../../data/liturgy';
 import { getFontFamily } from '../../data/presets';
@@ -89,11 +90,26 @@ export const MiSheberachCardSheet: React.FC<MiSheberachCardSheetProps> = ({
     return config.showNikud ? withDivineName : stripNikud(withDivineName);
   };
 
+  const suite = useOptionalStudioSuite();
+  const suiteNames = suite?.keepsake.inlineNames;
+  const mergedCustomNames = {
+    man: suiteNames?.patientMan.trim() || config.customNames.man,
+    woman: suiteNames?.patientWoman.trim() || config.customNames.woman,
+    menPlural: suiteNames?.patientMenPlural.trim() || config.customNames.menPlural,
+    womenPlural: suiteNames?.patientWomenPlural.trim() || config.customNames.womenPlural,
+  };
+  const hasSuiteNames = Boolean(
+    suiteNames?.patientMan.trim() ||
+      suiteNames?.patientWoman.trim() ||
+      suiteNames?.patientMenPlural.trim() ||
+      suiteNames?.patientWomenPlural.trim()
+  );
+
   const entries = getMiSheberachEntries(
     config.nusach,
     config.occasion,
-    config.nameStyle,
-    config.customNames,
+    hasSuiteNames ? 'custom' : config.nameStyle,
+    mergedCustomNames,
     config.includeMatriarchs,
     config.includeTzedakah
   );

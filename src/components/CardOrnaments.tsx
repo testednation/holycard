@@ -1,5 +1,6 @@
 import React from 'react';
 import { BorderStyle, DividerStyle, EmblemStyle, Orientation } from '../types/card';
+import { CardKeepsakeLayer } from './CardKeepsakeLayer';
 
 interface FrameProps {
   style: BorderStyle;
@@ -23,7 +24,14 @@ function getEdgeStops(start: number, end: number, step: number): number[] {
   return positions;
 }
 
-export const CardBorderFrame: React.FC<FrameProps> = ({
+export const CardBorderFrame: React.FC<FrameProps> = (props) => (
+  <>
+    <CardBorderSvg {...props} />
+    <CardKeepsakeLayer accentColor={props.color} orientation={props.orientation} />
+  </>
+);
+
+const CardBorderSvg: React.FC<FrameProps> = ({
   style,
   color,
   orientation,
