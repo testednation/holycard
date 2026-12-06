@@ -85,9 +85,11 @@ const SECTION_ITEMS: {
   { key: 'besamim', label: '2. Spices (Besamim)', hebrew: 'בּוֹרֵא מִינֵי בְשָׂמִים', desc: 'Fragrant spices + bold Amen' },
   { key: 'flame', label: '3. Braided Flame', hebrew: 'בּוֹרֵא מְאוֹרֵי הָאֵשׁ', desc: 'Candlelight blessing + rubric' },
   { key: 'havdalahBlessing', label: '4. Havdalah Blessing', hebrew: 'בִּרְכַּת הַהַבְדָּלָה', desc: 'Sacred & ordinary + Shavua Tov' },
+  { key: 'leishevBaSukkah', label: 'Sukkah (Leishev BaSukkah)', hebrew: 'לֵישֵׁב בַּסֻּכָּה', desc: 'Sukkot — recited in the Sukkah before drinking' },
+  { key: 'alHagefen', label: 'Al HaGefen (After Wine)', hebrew: 'עַל הַגֶּפֶן', desc: 'After-blessing for wine — tailored per nusach' },
+  { key: 'veyitenLecha', label: 'Veyiten Lecha', hebrew: 'וְיִתֶּן לְךָ', desc: 'Chabad / Ashkenaz / Sefard / Edot / Yemenite custom' },
   { key: 'eliyahu', label: 'Eliyahu HaNavi', hebrew: 'אֵלִיָּהוּ הַנָּבִיא', desc: 'Traditional Motza’ei Shabbat song' },
   { key: 'hamavdil', label: 'HaMavdil Hymn', hebrew: 'הַמַּבְדִּיל בֵּין קֹדֶשׁ', desc: 'Closing piyut & Shavua Tov' },
-  { key: 'veyitenLecha', label: 'Veyiten Lecha', hebrew: 'וְיִתֶּן לְךָ', desc: 'Blessings for abundance in the new week' },
 ];
 
 export const HavdalahInspectorPanel: React.FC<HavdalahInspectorPanelProps> = ({

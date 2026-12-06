@@ -22,6 +22,8 @@ export interface HavdalahSectionToggles {
   besamim: boolean;
   flame: boolean;
   havdalahBlessing: boolean;
+  leishevBaSukkah: boolean;
+  alHagefen: boolean;
   eliyahu: boolean;
   hamavdil: boolean;
   veyitenLecha: boolean;

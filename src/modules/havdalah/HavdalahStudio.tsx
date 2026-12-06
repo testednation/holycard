@@ -372,9 +372,11 @@ export const HavdalahStudio: React.FC<HavdalahStudioProps> = ({
             besamim: true,
             flame: true,
             havdalahBlessing: true,
-            eliyahu: true,
-            hamavdil: true,
-            veyitenLecha: false,
+            leishevBaSukkah: prev.sections.leishevBaSukkah,
+            alHagefen: true,
+            eliyahu: false,
+            hamavdil: false,
+            veyitenLecha: true,
           },
         }));
         backOverflowRef.current = 0;
@@ -391,6 +393,8 @@ export const HavdalahStudio: React.FC<HavdalahStudioProps> = ({
             besamim: true,
             flame: true,
             havdalahBlessing: true,
+            leishevBaSukkah: prev.sections.leishevBaSukkah,
+            alHagefen: true,
             eliyahu: true,
             hamavdil: true,
             veyitenLecha: true,
@@ -691,7 +695,7 @@ export const HavdalahStudio: React.FC<HavdalahStudioProps> = ({
               <div className="print-sheet-wrapper">
                 {!previewMode && (
                   <div className="no-print mb-2 flex items-center justify-between text-xs text-stone-600">
-                    <span className="font-semibold">Side 2 — Motza’ei Shabbat Hymns</span>
+                    <span className="font-semibold">Side 2 — Al HaGefen, Veyiten Lecha &amp; Hymns</span>
                     <span className="font-mono-tabular text-[11px] text-stone-500">
                       {config.backFontSizePt}pt · {activeFontName}
                     </span>

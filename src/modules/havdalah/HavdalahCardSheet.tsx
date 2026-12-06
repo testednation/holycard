@@ -169,6 +169,14 @@ export const HavdalahCardSheet: React.FC<HavdalahCardSheetProps> = ({
       { title: '#2C265E', bg: 'rgba(44,38,94,0.048)', border: 'rgba(44,38,94,0.28)', accent: '#483F91' },
       { title: '#C2B7F7', bg: 'rgba(194,183,247,0.085)', border: 'rgba(194,183,247,0.32)', accent: '#C2B7F7' }
     ),
+    leishevBaSukkah: makePalette(
+      { title: '#2C5E2E', bg: 'rgba(44,94,46,0.055)', border: 'rgba(44,94,46,0.30)', accent: '#3D7D40' },
+      { title: '#9CE3A0', bg: 'rgba(156,227,160,0.09)', border: 'rgba(156,227,160,0.34)', accent: '#9CE3A0' }
+    ),
+    alHagefen: makePalette(
+      { title: '#5E1B3E', bg: 'rgba(94,27,62,0.048)', border: 'rgba(94,27,62,0.28)', accent: '#822957' },
+      { title: '#EEA4CB', bg: 'rgba(238,164,203,0.085)', border: 'rgba(238,164,203,0.32)', accent: '#EEA4CB' }
+    ),
     eliyahu: makePalette(
       { title: '#1A4E61', bg: 'rgba(26,78,97,0.042)', border: 'rgba(26,78,97,0.25)', accent: '#276D87' },
       { title: '#94D7ED', bg: 'rgba(148,215,237,0.08)', border: 'rgba(148,215,237,0.3)', accent: '#94D7ED' }
@@ -384,9 +392,11 @@ export const HavdalahCardSheet: React.FC<HavdalahCardSheetProps> = ({
     { key: 'besamim', data: liturgy.besamim },
     { key: 'flame', data: liturgy.flame },
     { key: 'havdalahBlessing', data: liturgy.havdalahBlessing },
+    { key: 'leishevBaSukkah', data: liturgy.leishevBaSukkah },
+    { key: 'alHagefen', data: liturgy.alHagefen },
+    { key: 'veyitenLecha', data: liturgy.veyitenLecha },
     { key: 'eliyahu', data: liturgy.eliyahu },
     { key: 'hamavdil', data: liturgy.hamavdil },
-    { key: 'veyitenLecha', data: liturgy.veyitenLecha },
   ];
 
   const visibleEntries = orderedEntries.filter(
