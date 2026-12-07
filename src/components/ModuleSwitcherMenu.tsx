@@ -9,6 +9,7 @@ export type ModuleSelectionId =
   | 'hadlakatneirot'
   | 'birkathamazon'
   | 'havdalah'
+  | 'kaddish'
   | 'misheberach'
   | 'britmilah'
   | 'chuppah'
@@ -96,6 +97,13 @@ export const ModuleSwitcherMenu: React.FC<ModuleSwitcherMenuProps> = ({
       label: ui.navHavdalah,
       hebrewLabel: 'סֵדֶר הַבְדָּלָה',
       description: 'Wine, Besamim, Flame, Havdalah, Eliyahu & HaMavdil',
+      group: 'daily',
+    },
+    {
+      id: 'kaddish',
+      label: ui.navKaddish,
+      hebrewLabel: 'סֵדֶר הַקַּדִּישִׁים',
+      description: 'Color-coded Chatzi, Yatom, D’Rabanan, Shalem & Burial/Siyum',
       group: 'daily',
     },
     {

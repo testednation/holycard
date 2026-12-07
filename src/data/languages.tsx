@@ -132,6 +132,7 @@ export interface UiStrings {
   navHadlakatNeirot: string;
   navBencher: string;
   navHavdalah: string;
+  navKaddish: string;
   navMiSheberach: string;
   navBritMilah: string;
   navChuppah: string;
@@ -175,6 +176,7 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
     navHadlakatNeirot: 'Candle Lighting',
     navBencher: 'Birkat HaMazon',
     navHavdalah: 'Havdalah',
+    navKaddish: 'Kaddish Guide',
     navMiSheberach: 'Mi Sheberach',
     navBritMilah: 'Brit Milah',
     navChuppah: 'Chuppah Wedding',
@@ -216,6 +218,7 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
     navHadlakatNeirot: 'Encendido de Velas',
     navBencher: 'Birkat HaMazón',
     navHavdalah: 'Havdalá',
+    navKaddish: 'Guía de Kadish',
     navMiSheberach: 'Mi Sheberaj',
     navBritMilah: 'Brit Milá',
     navChuppah: 'Boda / Jupá',
@@ -257,6 +260,7 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
     navHadlakatNeirot: 'Allumage des Bougies',
     navBencher: 'Birkat HaMazon',
     navHavdalah: 'Havdala',
+    navKaddish: 'Guide du Kaddich',
     navMiSheberach: 'Mi Chébérakh',
     navBritMilah: 'Brit Mila',
     navChuppah: 'Mariage / Houppa',
@@ -298,6 +302,7 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
     navHadlakatNeirot: 'Зажигание свечей',
     navBencher: 'Биркат а-Мазон',
     navHavdalah: 'Авдала',
+    navKaddish: 'Кадиш (Гид)',
     navMiSheberach: 'Ми Шеберах',
     navBritMilah: 'Брит Мила',
     navChuppah: 'Хупа / Свадьба',
@@ -339,6 +344,7 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
     navHadlakatNeirot: 'Kerzenzünden',
     navBencher: 'Birkat HaMason',
     navHavdalah: 'Hawdala',
+    navKaddish: 'Kaddisch-Führer',
     navMiSheberach: 'Mi Scheberach',
     navBritMilah: 'Brit Mila',
     navChuppah: 'Chuppa / Hochzeit',
@@ -380,6 +386,7 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
     navHadlakatNeirot: 'Acendimento de Velas',
     navBencher: 'Birkat HaMazon',
     navHavdalah: 'Havdalá',
+    navKaddish: 'Guia de Kadish',
     navMiSheberach: 'Mi Sheberach',
     navBritMilah: 'Brit Milá',
     navChuppah: 'Casamento / Chupá',
@@ -421,6 +428,7 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
     navHadlakatNeirot: 'הדלקת נרות',
     navBencher: 'ברכת המזון',
     navHavdalah: 'הבדלה',
+    navKaddish: 'סדר הקדישים',
     navMiSheberach: 'מי שברך',
     navBritMilah: 'ברית מילה',
     navChuppah: 'חופה וקידושין',

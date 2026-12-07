@@ -30,6 +30,7 @@ import { ChuppahStudio } from './modules/chuppah/ChuppahStudio';
 import { HadlakatNeirotStudio } from './modules/hadlakatneirot/HadlakatNeirotStudio';
 import { BirkatHaMazonStudio } from './modules/birkathamazon/BirkatHaMazonStudio';
 import { HavdalahStudio } from './modules/havdalah/HavdalahStudio';
+import { KaddishStudio } from './modules/kaddish/KaddishStudio';
 import { AppLanguage, TranslationLanguage, UI_STRINGS } from './data/languages';
 import { NUSACH_META, NUSACH_ORDER } from './data/liturgy';
 import {
@@ -253,6 +254,7 @@ export default function App() {
     | 'hadlakatneirot'
     | 'birkathamazon'
     | 'havdalah'
+    | 'kaddish'
     | 'misheberach'
     | 'britmilah'
     | 'chuppah'
@@ -264,6 +266,7 @@ export default function App() {
         saved === 'hadlakatneirot' ||
         saved === 'birkathamazon' ||
         saved === 'havdalah' ||
+        saved === 'kaddish' ||
         saved === 'misheberach' ||
         saved === 'britmilah' ||
         saved === 'chuppah'
@@ -283,6 +286,8 @@ export default function App() {
   const [bencherResetSignal, setBencherResetSignal] = useState<number>(0);
   const [havdalahIsDouble, setHavdalahIsDouble] = useState<boolean>(false);
   const [havdalahResetSignal, setHavdalahResetSignal] = useState<number>(0);
+  const [kaddishIsDouble, setKaddishIsDouble] = useState<boolean>(false);
+  const [kaddishResetSignal, setKaddishResetSignal] = useState<number>(0);
   const [miSheberachIsDouble, setMiSheberachIsDouble] = useState<boolean>(false);
   const [miSheberachResetSignal, setMiSheberachResetSignal] = useState<number>(0);
   const [britMilahIsDouble, setBritMilahIsDouble] = useState<boolean>(true);
@@ -1125,6 +1130,8 @@ export default function App() {
       ? 'birkathamazon'
       : activeModule === 'havdalah'
       ? 'havdalah'
+      : activeModule === 'kaddish'
+      ? 'kaddish'
       : activeModule === 'misheberach'
       ? 'misheberach'
       : activeModule === 'britmilah'
@@ -1164,6 +1171,8 @@ export default function App() {
       setBencherResetSignal((s) => s + 1);
     } else if (activeModule === 'havdalah') {
       setHavdalahResetSignal((s) => s + 1);
+    } else if (activeModule === 'kaddish') {
+      setKaddishResetSignal((s) => s + 1);
     } else if (activeModule === 'misheberach') {
       setMiSheberachResetSignal((s) => s + 1);
     } else if (activeModule === 'britmilah') {
@@ -1184,6 +1193,8 @@ export default function App() {
       ? bencherIsDouble
       : activeModule === 'havdalah'
       ? havdalahIsDouble
+      : activeModule === 'kaddish'
+      ? kaddishIsDouble
       : activeModule === 'misheberach'
       ? miSheberachIsDouble
       : activeModule === 'britmilah'
@@ -1275,6 +1286,14 @@ export default function App() {
           key={`havdalah-${suiteThemeTick}`}
           resetSignal={havdalahResetSignal}
           onPrintSidesChange={setHavdalahIsDouble}
+          uiLang={uiLang}
+          headerLangSync={headerLangSync}
+        />
+      ) : activeModule === 'kaddish' ? (
+        <KaddishStudio
+          key={`kaddish-${suiteThemeTick}`}
+          resetSignal={kaddishResetSignal}
+          onPrintSidesChange={setKaddishIsDouble}
           uiLang={uiLang}
           headerLangSync={headerLangSync}
         />

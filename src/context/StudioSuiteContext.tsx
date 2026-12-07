@@ -121,6 +121,7 @@ export const ALL_MODULE_STORAGE_KEYS = [
   'siddur_press_hadlakat_neirot_card_v1',
   'siddur_press_bencher_card_v1',
   'siddur_press_havdalah_card_v1',
+  'siddur_press_kaddish_card_v1',
   'siddur_press_misheberach_card_v1',
   'siddur_press_brit_milah_card_v1',
   'siddur_press_chuppah_card_v1',
@@ -221,9 +222,10 @@ export const SIMCHA_PACKS: SimchaPackDefinition[] = [
   {
     id: 'shul_bimah_pack',
     name: 'Shul Bimah & Community Care Set',
-    subtitle: 'High-contrast archival typesetting built for Torah Aliyot, Mi Sheberach & Kiddush.',
-    occasionTag: '4 Coordinated Cards',
+    subtitle: 'High-contrast archival typesetting built for Kaddish, Torah Aliyot, Mi Sheberach & Kiddush.',
+    occasionTag: '5 Coordinated Cards',
     modules: [
+      { id: 'kaddish', label: 'Color-Coded Kaddish' },
       { id: 'aliyah', label: 'Torah Aliyah & Gomel' },
       { id: 'misheberach', label: 'Mi Sheberach LaCholim' },
       { id: 'kiddush', label: 'Shul Kiddush' },
@@ -554,6 +556,8 @@ export const StudioSuiteProvider: React.FC<{
         return 'siddur_press_bencher_card_v1';
       case 'havdalah':
         return 'siddur_press_havdalah_card_v1';
+      case 'kaddish':
+        return 'siddur_press_kaddish_card_v1';
       case 'misheberach':
         return 'siddur_press_misheberach_card_v1';
       case 'britmilah':
