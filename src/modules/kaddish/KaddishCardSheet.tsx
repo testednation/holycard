@@ -748,6 +748,7 @@ export const KaddishCardSheet: React.FC<KaddishCardSheetProps> = ({
 
           <PrayerAuxLines
             hebrewSource={block.hebrew}
+            customTransliteration={block.translit[translitStyle]}
             englishText={block.english}
             translationKey={block.translationKey}
             translationLanguages={activeTranslationLangs}
@@ -757,6 +758,7 @@ export const KaddishCardSheet: React.FC<KaddishCardSheetProps> = ({
             auxFontScale={auxFontScale}
             mutedColor={config.colors.mutedColor}
             accentColor={palette.accent}
+            congregationColor={config.highlightCongregation ? congPalette.title : undefined}
           />
         </div>
 
@@ -989,6 +991,7 @@ export const KaddishCardSheet: React.FC<KaddishCardSheetProps> = ({
                 </p>
                 <PrayerAuxLines
                   hebrewSource={para.hebrew}
+                  customTransliteration={para.translit[translitStyle]}
                   englishText={para.english}
                   translationKey={para.translationKey}
                   translationLanguages={activeTranslationLangs}
@@ -998,6 +1001,7 @@ export const KaddishCardSheet: React.FC<KaddishCardSheetProps> = ({
                   auxFontScale={auxFontScale}
                   mutedColor={config.colors.mutedColor}
                   accentColor={isCong ? congPalette.accent : palette.accent}
+                  congregationColor={config.highlightCongregation ? congPalette.title : undefined}
                 />
               </div>
             );

@@ -5,6 +5,7 @@ import { transliterateHebrew } from '../utils/transliterate';
 
 interface PrayerAuxLinesProps {
   hebrewSource?: string;
+  customTransliteration?: string;
   englishText?: string;
   translationKey?: string;
   customTranslator?: (lang: TranslationLanguage) => string;
@@ -15,12 +16,14 @@ interface PrayerAuxLinesProps {
   auxFontScale?: number;
   mutedColor: string;
   accentColor?: string;
+  congregationColor?: string;
   align?: 'left' | 'center' | 'right';
   compact?: boolean;
 }
 
 export const PrayerAuxLines: React.FC<PrayerAuxLinesProps> = ({
   hebrewSource,
+  customTransliteration,
   englishText,
   translationKey,
   customTranslator,
@@ -31,10 +34,15 @@ export const PrayerAuxLines: React.FC<PrayerAuxLinesProps> = ({
   auxFontScale = 0.78,
   mutedColor,
   accentColor,
+  congregationColor,
   align = 'left',
   compact = false,
 }) => {
-  const hasTranslit = Boolean(showTransliteration && hebrewSource && hebrewSource.trim());
+  const hasTranslit = Boolean(
+    showTransliteration &&
+      ((customTransliteration && customTransliteration.trim()) ||
+        (hebrewSource && hebrewSource.trim()))
+  );
   const hasTranslations = translationLanguages.length > 0 && Boolean(englishText || customTranslator);
 
   if (!hasTranslit && !hasTranslations) return null;
@@ -42,8 +50,29 @@ export const PrayerAuxLines: React.FC<PrayerAuxLinesProps> = ({
   const auxPt = Math.max(6.2, fontSizePt * auxFontScale);
   const showLangBadges = translationLanguages.length > 1;
   const translitText = hasTranslit
-    ? transliterateHebrew(hebrewSource!, transliterationStyle)
+    ? customTransliteration?.trim() || transliterateHebrew(hebrewSource!, transliterationStyle)
     : '';
+
+  const renderTranslitSegments = (text: string) => {
+    const parts = text.split(/(\[[^\]]+\])/g);
+    return parts.map((segment, idx) => {
+      if (segment.startsWith('[') && segment.endsWith(']')) {
+        return (
+          <span
+            key={idx}
+            style={{
+              fontStyle: 'normal',
+              fontWeight: 700,
+              color: congregationColor ?? accentColor ?? mutedColor,
+            }}
+          >
+            {segment}
+          </span>
+        );
+      }
+      return <React.Fragment key={idx}>{segment}</React.Fragment>;
+    });
+  };
 
   return (
     <div
@@ -65,7 +94,7 @@ export const PrayerAuxLines: React.FC<PrayerAuxLinesProps> = ({
           style={{
             fontStyle: 'italic',
             color: accentColor ?? mutedColor,
-            opacity: 0.92,
+            opacity: 0.94,
             margin: 0,
           }}
         >
@@ -84,7 +113,7 @@ export const PrayerAuxLines: React.FC<PrayerAuxLinesProps> = ({
               TR
             </span>
           )}
-          {translitText}
+          {renderTranslitSegments(translitText)}
         </p>
       )}
 

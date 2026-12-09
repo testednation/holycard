@@ -1,5 +1,8 @@
+import { TransliterationStyle } from '../../data/languages';
 import { Nusach } from '../../types/card';
 import { KaddishTypeId } from './types';
+
+export type TranslitMap = Record<TransliterationStyle, string>;
 
 export interface KaddishTypeMeta {
   id: KaddishTypeId;
@@ -38,6 +41,7 @@ export interface KaddishBlockData {
   rubricEnglish?: string;
   hebrew: string;
   english: string;
+  translit: TranslitMap;
   translationKey: string;
 }
 
@@ -49,6 +53,7 @@ export interface StandaloneKaddishData {
   paragraphs: {
     hebrew: string;
     english: string;
+    translit: TranslitMap;
     translationKey: string;
     highlightRole?: 'congregation' | 'unique' | 'closing';
   }[];
@@ -60,6 +65,12 @@ export interface KaddishLiturgyBundle {
   standalone: Record<KaddishTypeId, StandaloneKaddishData>;
   standingNoteHebrew: string;
   standingNoteEnglish: string;
+}
+
+interface KaddishSegmentText {
+  hebrew: string;
+  english: string;
+  translit: TranslitMap;
 }
 
 export const KADDISH_TYPE_ORDER: KaddishTypeId[] = [
@@ -158,7 +169,7 @@ export const KADDISH_TYPE_META: Record<KaddishTypeId, KaddishTypeMeta> = {
   },
 };
 
-function getOpeningText(nusach: Nusach): { hebrew: string; english: string } {
+function getOpeningText(nusach: Nusach): KaddishSegmentText {
   switch (nusach) {
     case 'ashkenaz':
       return {
@@ -166,27 +177,31 @@ function getOpeningText(nusach: Nusach): { hebrew: string; english: string } {
           'יִתְגַּדַּל וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא. [עוֹנִים: אָמֵן] בְּעָלְמָא דִּי בְרָא כִרְעוּתֵהּ, וְיַמְלִיךְ מַלְכוּתֵהּ בְּחַיֵּיכוֹן וּבְיוֹמֵיכוֹן וּבְחַיֵּי דְכָל בֵּית יִשְׂרָאֵל, בַּעֲגָלָא וּבִזְמַן קָרִיב, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
         english:
           'Exalted and hallowed be His great Name [Cong.: Amen] in the world which He created according to His will. May He establish His kingdom during your lifetime and during your days, and during the life of all the House of Israel, speedily and soon; and say: Amen. [Cong.: Amen]',
+        translit: {
+          sephardi:
+            "Yitgadal v'yitkadash sh'mei rabba. [Cong.: Amen] B'alma di v'ra chir'utei, v'yamlich malchutei b'chayeichon uv'yomeichon uv'chayei d'chol beit Yisrael, ba'agala uvizman kariv, v'imru: Amen. [Cong.: Amen]",
+          ashkenazi:
+            "Yisgadal v'yiskadash sh'mei rabbo. [Cong.: Omein] B'olmo di v'ro chir'usei, v'yamlich malchusei b'chayeichon uv'yomeichon uv'chayei d'chol beis Yisroel, ba'agolo uvizman koriv, v'imru: Omein. [Cong.: Omein]",
+          cyrillic:
+            'Йитгадаль ве-йиткадаш шмэй раба. [Общ.: Амен] Бе-альма ди вра хирутэй, ве-ямлих мальхутэй бе-хайейхон уве-йомейхон уве-хайей де-холь бейт Исраэль, ба-агала у-визман карив, ве-имру: Амен. [Общ.: Амен]',
+        },
       };
     case 'chabad_ari':
-      return {
-        hebrew:
-          'יִתְגַּדַּל וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא. [עוֹנִים: אָמֵן] בְּעָלְמָא דִּי בְרָא כִרְעוּתֵהּ, וְיַמְלִיךְ מַלְכוּתֵהּ וְיַצְמַח פֻּרְקָנֵהּ וִיקָרֵב מְשִׁיחֵהּ. [עוֹנִים: אָמֵן] בְּחַיֵּיכוֹן וּבְיוֹמֵיכוֹן וּבְחַיֵּי דְכָל בֵּית יִשְׂרָאֵל, בַּעֲגָלָא וּבִזְמַן קָרִיב, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
-        english:
-          'Exalted and hallowed be His great Name [Cong.: Amen] in the world which He created according to His will. May He establish His kingdom, cause His salvation to sprout, and bring near His Messiah [Cong.: Amen] during your lifetime and during your days, and during the life of all the House of Israel, speedily and soon; and say: Amen. [Cong.: Amen]',
-      };
     case 'sefard':
-      return {
-        hebrew:
-          'יִתְגַּדַּל וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא. [עוֹנִים: אָמֵן] בְּעָלְמָא דִּי בְרָא כִרְעוּתֵהּ, וְיַמְלִיךְ מַלְכוּתֵהּ וְיַצְמַח פֻּרְקָנֵהּ וִיקָרֵב מְשִׁיחֵהּ. [עוֹנִים: אָמֵן] בְּחַיֵּיכוֹן וּבְיוֹמֵיכוֹן וּבְחַיֵּי דְכָל בֵּית יִשְׂרָאֵל, בַּעֲגָלָא וּבִזְמַן קָרִיב, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
-        english:
-          'Exalted and hallowed be His great Name [Cong.: Amen] in the world which He created according to His will. May He establish His kingdom, cause His salvation to sprout, and bring near His Messiah [Cong.: Amen] during your lifetime and during your days, and during the life of all the House of Israel, speedily and soon; and say: Amen. [Cong.: Amen]',
-      };
     case 'edot_hamizrach':
       return {
         hebrew:
           'יִתְגַּדַּל וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא. [עוֹנִים: אָמֵן] בְּעָלְמָא דִּי בְרָא כִרְעוּתֵהּ, וְיַמְלִיךְ מַלְכוּתֵהּ וְיַצְמַח פֻּרְקָנֵהּ וִיקָרֵב מְשִׁיחֵהּ. [עוֹנִים: אָמֵן] בְּחַיֵּיכוֹן וּבְיוֹמֵיכוֹן וּבְחַיֵּי דְכָל בֵּית יִשְׂרָאֵל, בַּעֲגָלָא וּבִזְמַן קָרִיב, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
         english:
-          'Exalted and hallowed be His great Name [Cong.: Amen] in the world which He created according to His will. May He establish His kingdom, cause His salvation to flourish, and bring near His Messiah [Cong.: Amen] during your lifetime and during your days, and during the life of all the House of Israel, speedily and soon; and say: Amen. [Cong.: Amen]',
+          'Exalted and hallowed be His great Name [Cong.: Amen] in the world which He created according to His will. May He establish His kingdom, cause His salvation to sprout, and bring near His Messiah [Cong.: Amen] during your lifetime and during your days, and during the life of all the House of Israel, speedily and soon; and say: Amen. [Cong.: Amen]',
+        translit: {
+          sephardi:
+            "Yitgadal v'yitkadash sh'mei rabba. [Cong.: Amen] B'alma di v'ra chir'utei, v'yamlich malchutei v'yatzmach purkanei vikarev meshichei. [Cong.: Amen] B'chayeichon uv'yomeichon uv'chayei d'chol beit Yisrael, ba'agala uvizman kariv, v'imru: Amen. [Cong.: Amen]",
+          ashkenazi:
+            "Yisgadal v'yiskadash sh'mei rabbo. [Cong.: Omein] B'olmo di v'ro chir'usei, v'yamlich malchusei v'yatzmach purkonei vikoreiv meshichei. [Cong.: Omein] B'chayeichon uv'yomeichon uv'chayei d'chol beis Yisroel, ba'agolo uvizman koriv, v'imru: Omein. [Cong.: Omein]",
+          cyrillic:
+            'Йитгадаль ве-йиткадаш шмэй раба. [Общ.: Амен] Бе-альма ди вра хирутэй, ве-ямлих мальхутэй ве-яцмах пурканэй викарэв мешихэй. [Общ.: Амен] Бе-хайейхон уве-йомейхон уве-хайей де-холь бейт Исраэль, ба-агала у-визман карив, ве-имру: Амен. [Общ.: Амен]',
+        },
       };
     case 'yemenite':
       return {
@@ -194,33 +209,58 @@ function getOpeningText(nusach: Nusach): { hebrew: string; english: string } {
           'יִתְגַּדַּל וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא. [עוֹנִים: אָמֵן] בְּעָלְמָא דִּי בְרָא כִרְעוּתֵהּ, וְיַמְלִיךְ מַלְכוּתֵהּ וְיַצְמַח פֻּרְקָנֵהּ וִיקָרֵב מְשִׁיחֵהּ וְיִפְרוֹק עַמֵּהּ, בְּחַיֵּיכוֹן וּבְיוֹמֵיכוֹן וּבְחַיֵּי דְכָל בֵּית יִשְׂרָאֵל, בַּעֲגָלָא וּבִזְמַן קָרִיב, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
         english:
           'Exalted and hallowed be His great Name [Cong.: Amen] in the world which He created according to His will. May He establish His kingdom, cause His salvation to sprout, bring near His Messiah, and redeem His people, during your lifetime and during your days, and during the life of all the House of Israel, speedily and soon; and say: Amen. [Cong.: Amen]',
+        translit: {
+          sephardi:
+            "Yitgadal v'yitkadash sh'mei rabba. [Cong.: Amen] B'alma di v'ra chir'utei, v'yamlich malchutei v'yatzmach purkanei vikarev meshichei v'yifrok amei, b'chayeichon uv'yomeichon uv'chayei d'chol beit Yisrael, ba'agala uvizman kariv, v'imru: Amen. [Cong.: Amen]",
+          ashkenazi:
+            "Yisgadal v'yiskadash sh'mei rabbo. [Cong.: Omein] B'olmo di v'ro chir'usei, v'yamlich malchusei v'yatzmach purkonei vikoreiv meshichei v'yifrok amei, b'chayeichon uv'yomeichon uv'chayei d'chol beis Yisroel, ba'agolo uvizman koriv, v'imru: Omein. [Cong.: Omein]",
+          cyrillic:
+            'Йитгадаль ве-йиткадаш шмэй раба. [Общ.: Амен] Бе-альма ди вра хирутэй, ве-ямлих мальхутэй ве-яцмах пурканэй викарэв мешихэй ве-ифрок амэй, бе-хайейхон уве-йомейхон уве-хайей де-холь бейт Исраэль, ба-агала у-визман карив, ве-имру: Амен. [Общ.: Амен]',
+        },
       };
   }
 }
 
-function getBurialOpeningText(nusach: Nusach): { hebrew: string; english: string } {
+function getBurialOpeningText(nusach: Nusach): KaddishSegmentText {
   const mashiachClause =
-    nusach === 'ashkenaz'
-      ? ''
-      : ' וְיַצְמַח פֻּרְקָנֵהּ וִיקָרֵב מְשִׁיחֵהּ';
+    nusach === 'ashkenaz' ? '' : ' וְיַצְמַח פֻּרְקָנֵהּ וִיקָרֵב מְשִׁיחֵהּ';
   const mashiachEnglish =
     nusach === 'ashkenaz'
       ? ''
       : ', cause His salvation to sprout, and bring near His Messiah';
+  const mashiachSeph =
+    nusach === 'ashkenaz' ? '' : " v'yatzmach purkanei vikarev meshichei";
+  const mashiachAshk =
+    nusach === 'ashkenaz' ? '' : " v'yatzmach purkonei vikoreiv meshichei";
+  const mashiachCyr =
+    nusach === 'ashkenaz' ? '' : ' ве-яцмах пурканэй викарэв мешихэй';
 
   return {
     hebrew: `יִתְגַּדַּל וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא. [עוֹנִים: אָמֵן] בְּעָלְמָא דְּהוּא עָתִיד לְאִתְחַדָּתָא, וּלְאַחָיָא מֵתַיָּא, וּלְאַסָּקָא יָתְהוֹן לְחַיֵּי עָלְמָא, וּלְמִבְנֵא קַרְתָּא דִּירוּשְׁלֵם, וּלְשַׁכְלָלָא הֵיכְלֵהּ בְּגַוַּהּ, וּלְמֶעֱקַר פֻּלְחָנָא נָכְרָאָה מֵאַרְעָא, וּלְאַתָּבָא פֻּלְחָנָא דִּשְׁמַיָּא לְאַתְרֵהּ, וְיַמְלִיךְ קֻדְשָׁא בְּרִיךְ הוּא בְּמַלְכוּתֵהּ וִיקָרֵהּ${mashiachClause}, בְּחַיֵּיכוֹן וּבְיוֹמֵיכוֹן וּבְחַיֵּי דְכָל בֵּית יִשְׂרָאֵל, בַּעֲגָלָא וּבִזְמַן קָרִיב, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]`,
     english: `Exalted and hallowed be His great Name [Cong.: Amen] in the world which He is destined to renew, to revive the dead and raise them to eternal life, to rebuild the city of Jerusalem and complete His Sanctuary within it, to uproot alien worship from the earth and restore the service of Heaven to its place. May the Holy One, blessed be He, reign in His sovereignty and splendor${mashiachEnglish} during your lifetime and during your days, and during the life of all the House of Israel, speedily and soon; and say: Amen. [Cong.: Amen]`,
+    translit: {
+      sephardi: `Yitgadal v'yitkadash sh'mei rabba. [Cong.: Amen] B'alma d'hu atid l'itchadata, ul'achaya meitaya, ul'asaka yatehon l'chayei alma, ul'mivnei karta diYerushalem, ul'shachlala heichalei b'gavah, ul'me'ekar pulchana nochra'ah me'ar'a, ul'atava pulchana dishmaya l'atrei, v'yamlich Kudsha B'rich Hu b'malchutei vikarei${mashiachSeph}, b'chayeichon uv'yomeichon uv'chayei d'chol beit Yisrael, ba'agala uvizman kariv, v'imru: Amen. [Cong.: Amen]`,
+      ashkenazi: `Yisgadal v'yiskadash sh'mei rabbo. [Cong.: Omein] B'olmo d'hu osid l'ischadaso, ul'achoyo meisayo, ul'asoko yosehon l'chayei olmo, ul'mivnei karto diYerusholeim, ul'shachlolo heicholei b'gavoh, ul'me'ekar pulchono nochro'oh me'ar'o, ul'asovo pulchono dishmayo l'asrei, v'yamlich Kudsho B'rich Hu b'malchusei vikorei${mashiachAshk}, b'chayeichon uv'yomeichon uv'chayei d'chol beis Yisroel, ba'agolo uvizman koriv, v'imru: Omein. [Cong.: Omein]`,
+      cyrillic: `Йитгадаль ве-йиткадаш шмэй раба. [Общ.: Амен] Бе-альма де-гу атид ле-итхадата, у-ле-ахая метая, у-ле-асака ятэхон ле-хайей альма, у-ле-мивней карта ди-Йерушалем, у-ле-шахлала хэйхалэй бе-гава, у-ле-меэкар пульхана нохраа ме-ара, у-ле-атава пульхана ди-шмая ле-атрэй, ве-ямлих Кудша Брих Гу бе-мальхутэй викарэй${mashiachCyr}, бе-хайейхон уве-йомейхон уве-хайей де-холь бейт Исраэль, ба-агала у-визман карив, ве-имру: Амен. [Общ.: Амен]`,
+    },
   };
 }
 
-function getYeheiShmeiText(nusach: Nusach): { hebrew: string; english: string } {
+function getYeheiShmeiText(nusach: Nusach): KaddishSegmentText {
   if (nusach === 'edot_hamizrach') {
     return {
       hebrew:
         '[קָהָל וְאוֹמֵר:] יְהֵא שְׁמֵהּ רַבָּא מְבָרַךְ לְעָלַם לְעָלְמֵי עָלְמַיָּא יִתְבָּרַךְ.',
       english:
         '[Congregation & Reciter:] May His great Name be blessed forever and to all eternity, blessed.',
+      translit: {
+        sephardi:
+          "[Cong. & Reciter:] Yehei sh'mei rabba m'varach l'alam l'almei almaya yitbarach.",
+        ashkenazi:
+          "[Cong. & Reciter:] Yehei sh'mei rabbo m'vorach l'olam l'olmei olmayo yisborach.",
+        cyrillic:
+          '[Община и читающий:] Егэй шмэй раба меварах ле-алам ле-альмей альмая йитбарах.',
+      },
     };
   }
   if (nusach === 'chabad_ari' || nusach === 'yemenite') {
@@ -229,6 +269,14 @@ function getYeheiShmeiText(nusach: Nusach): { hebrew: string; english: string } 
         '[קָהָל וְאוֹמֵר:] יְהֵא שְׁמֵהּ רַבָּא מְבָרַךְ לְעָלַם וּלְעָלְמֵי עָלְמַיָּא יִתְבָּרַךְ.',
       english:
         '[Congregation & Reciter:] May His great Name be blessed forever and to all eternity, blessed.',
+      translit: {
+        sephardi:
+          "[Cong. & Reciter:] Yehei sh'mei rabba m'varach l'alam ul'almei almaya yitbarach.",
+        ashkenazi:
+          "[Cong. & Reciter:] Yehei sh'mei rabbo m'vorach l'olam ul'olmei olmayo yisborach.",
+        cyrillic:
+          '[Община и читающий:] Егэй шмэй раба меварах ле-алам у-ле-альмей альмая йитбарах.',
+      },
     };
   }
   return {
@@ -236,46 +284,90 @@ function getYeheiShmeiText(nusach: Nusach): { hebrew: string; english: string } 
       '[קָהָל וְאוֹמֵר:] יְהֵא שְׁמֵהּ רַבָּא מְבָרַךְ לְעָלַם וּלְעָלְמֵי עָלְמַיָּא.',
     english:
       '[Congregation & Reciter:] May His great Name be blessed forever and to all eternity.',
+    translit: {
+      sephardi:
+        "[Cong. & Reciter:] Yehei sh'mei rabba m'varach l'alam ul'almei almaya.",
+      ashkenazi:
+        "[Cong. & Reciter:] Yehei sh'mei rabbo m'vorach l'olam ul'olmei olmayo.",
+      cyrillic:
+        '[Община и читающий:] Егэй шмэй раба меварах ле-алам у-ле-альмей альмая.',
+    },
   };
 }
 
 function getYitbarachText(
   nusach: Nusach,
   aseretYemeiTeshuvah: boolean
-): { hebrew: string; english: string } {
-  const brikhResponse =
-    nusach === 'ashkenaz' || nusach === 'sefard' ? '[עוֹנִים: בְּרִיךְ הוּא]' : '[עוֹנִים: אָמֵן]';
-  const brikhResponseEn =
-    nusach === 'ashkenaz' || nusach === 'sefard' ? '[Cong.: Blessed be He]' : '[Cong.: Amen]';
+): KaddishSegmentText {
+  const isBrikhResp = nusach === 'ashkenaz' || nusach === 'sefard';
+  const brikhResponse = isBrikhResp ? '[עוֹנִים: בְּרִיךְ הוּא]' : '[עוֹנִים: אָמֵן]';
+  const brikhResponseEn = isBrikhResp ? '[Cong.: Blessed be He]' : '[Cong.: Amen]';
+  const brikhRespSeph = isBrikhResp ? "[Cong.: B'rich Hu]" : '[Cong.: Amen]';
+  const brikhRespAshk = isBrikhResp ? "[Cong.: B'rich Hu]" : '[Cong.: Omein]';
+  const brikhRespCyr = isBrikhResp ? '[Общ.: Брих Гу]' : '[Общ.: Амен]';
 
+  const isDoubleNoVav = nusach === 'chabad_ari' || nusach === 'sefard';
   const leEila = aseretYemeiTeshuvah
-    ? nusach === 'chabad_ari' || nusach === 'sefard'
+    ? isDoubleNoVav
       ? 'לְעֵלָּא לְעֵלָּא מִכָּל'
       : 'לְעֵלָּא וּלְעֵלָּא מִכָּל'
     : 'לְעֵלָּא מִן כָּל';
 
   const leEilaEn = aseretYemeiTeshuvah ? 'exceedingly beyond all' : 'beyond all';
+  const leEilaSeph = aseretYemeiTeshuvah
+    ? isDoubleNoVav
+      ? "l'eila l'eila mikol"
+      : "l'eila ul'eila mikol"
+    : "l'eila min kol";
+  const leEilaAshk = aseretYemeiTeshuvah
+    ? isDoubleNoVav
+      ? "l'eilo l'eilo mikol"
+      : "l'eilo ul'eilo mikol"
+    : "l'eilo min kol";
+  const leEilaCyr = aseretYemeiTeshuvah
+    ? isDoubleNoVav
+      ? 'ле-эйла ле-эйла миколь'
+      : 'ле-эйла у-ле-эйла миколь'
+    : 'ле-эйла мин коль';
 
   if (nusach === 'edot_hamizrach') {
     return {
-      hebrew: `יִתְבָּרַךְ וְיִשְׁתַּבַּח וְיִתְפָּאַר וְיִתְרוֹמַם וְיִתְנַשֵּׂא וְיִתְהַדָּר וְיִתְעַלֶּה וְיִתְהַלָּל שְׁמֵהּ דְּקֻדְשָׁא בְּרִיךְ הוּא. ${brikhResponse} ${leEila} בִּרְכָתָא, שִׁירָתָא, תִּשְׁבְּחָתָא וְנֶחֱמָתָא, דַּאֲמִירָן בְּעָלְמָא, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]`,
+      hebrew: `יִתְבָּרַךְ וְיִשְׁתַּבַּח וְיִתְפָּאַר וְיִתְרוֹמַם וְיִתְנַשֵּׂא וְיִתְהַדָּר וְיִתְעַלֶּה וְיִתְהַלָּל שְׁמֵהּ דְּקֻדְשָׁא בְּרִיךְ הוּא. ${brikhResponse} ${leEila} בִּרְכָתָא, שִׁירָתָא, תִּשְׁבְּחָתָא וְנֶחָמָתָא, דַּאֲמִירָן בְּעָלְמָא, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]`,
       english: `Blessed, praised, glorified, exalted, extolled, honored, elevated, and lauded be the Name of the Holy One, blessed be He ${brikhResponseEn}, ${leEilaEn} blessings, songs, praises, and consolations uttered in the world; and say: Amen. [Cong.: Amen]`,
+      translit: {
+        sephardi: `Yitbarach v'yishtabach v'yitpa'ar v'yitromam v'yitnasei v'yithadar v'yit'aleh v'yithalal sh'mei d'kudsha b'rich hu. ${brikhRespSeph} ${leEilaSeph} birchata, shirata, tishb'chata v'nechamata, da'amiran b'alma, v'imru: Amen. [Cong.: Amen]`,
+        ashkenazi: `Yisborach v'yishtabach v'yispo'ar v'yisromam v'yisnasei v'yishador v'yis'aleh v'yishalol sh'mei d'kudsho b'rich hu. ${brikhRespAshk} ${leEilaAshk} birchoso, shiroso, tishb'choso v'nechomoso, da'amiron b'olmo, v'imru: Omein. [Cong.: Omein]`,
+        cyrillic: `Йитбарах ве-йиштабах ве-йитпаар ве-йитромам ве-йитнасэй ве-йитхадар ве-йитале ве-йитхалаль шмэй де-кудша брих гу. ${brikhRespCyr} ${leEilaCyr} бирхата, ширата, тишбехата ве-нехамата, да-амиран бе-альма, ве-имру: Амен. [Общ.: Амен]`,
+      },
     };
   }
 
   return {
     hebrew: `יִתְבָּרַךְ וְיִשְׁתַּבַּח וְיִתְפָּאַר וְיִתְרוֹמַם וְיִתְנַשֵּׂא וְיִתְהַדָּר וְיִתְעַלֶּה וְיִתְהַלָּל שְׁמֵהּ דְּקֻדְשָׁא, בְּרִיךְ הוּא. ${brikhResponse} ${leEila} בִּרְכָתָא וְשִׁירָתָא, תֻּשְׁבְּחָתָא וְנֶחֱמָתָא, דַּאֲמִירָן בְּעָלְמָא, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]`,
     english: `Blessed, praised, glorified, exalted, extolled, honored, elevated, and lauded be the Name of the Holy One, blessed be He ${brikhResponseEn}, ${leEilaEn} blessings and hymns, praises and consolations uttered in the world; and say: Amen. [Cong.: Amen]`,
+    translit: {
+      sephardi: `Yitbarach v'yishtabach v'yitpa'ar v'yitromam v'yitnasei v'yithadar v'yit'aleh v'yithalal sh'mei d'kudsha, b'rich hu. ${brikhRespSeph} ${leEilaSeph} birchata v'shirata, tushb'chata v'nechemata, da'amiran b'alma, v'imru: Amen. [Cong.: Amen]`,
+      ashkenazi: `Yisborach v'yishtabach v'yispo'ar v'yisromam v'yisnasei v'yishador v'yis'aleh v'yishalol sh'mei d'kudsho, b'rich hu. ${brikhRespAshk} ${leEilaAshk} birchoso v'shiroso, tushb'choso v'nechemoso, da'amiron b'olmo, v'imru: Omein. [Cong.: Omein]`,
+      cyrillic: `Йитбарах ве-йиштабах ве-йитпаар ве-йитромам ве-йитнасэй ве-йитхадар ве-йитале ве-йитхалаль шмэй де-кудша, брих гу. ${brikhRespCyr} ${leEilaCyr} бирхата ве-ширата, тушбехата ве-нехемата, да-амиран бе-альма, ве-имру: Амен. [Общ.: Амен]`,
+    },
   };
 }
 
-function getTitkabelText(nusach: Nusach): { hebrew: string; english: string } {
+function getTitkabelText(nusach: Nusach): KaddishSegmentText {
   if (nusach === 'ashkenaz') {
     return {
       hebrew:
         'תִּתְקַבַּל צְלוֹתְהוֹן וּבָעוּתְהוֹן דְּכָל יִשְׂרָאֵל קֳדָם אֲבוּהוֹן דִּי בִשְׁמַיָּא, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
       english:
         'May the prayers and supplications of all Israel be accepted before their Father in Heaven; and say: Amen. [Cong.: Amen]',
+      translit: {
+        sephardi:
+          "Titkabal tz'lot'hon uv'ut'hon d'chol Yisrael kodam avuhon di vishmaya, v'imru: Amen. [Cong.: Amen]",
+        ashkenazi:
+          "Tiskabal tz'los'hon uv'us'hon d'chol Yisroel kodom avuhon di vishmayo, v'imru: Omein. [Cong.: Omein]",
+        cyrillic:
+          'Титкабаль целотхон у-ваутхон де-холь Исраэль кодам авухон ди ви-шмая, ве-имру: Амен. [Общ.: Амен]',
+      },
     };
   }
   if (nusach === 'edot_hamizrach' || nusach === 'yemenite') {
@@ -284,6 +376,14 @@ function getTitkabelText(nusach: Nusach): { hebrew: string; english: string } {
         'תִּתְקַבַּל צְלוֹתְהוֹן וּבָעוּתְהוֹן דְּכָל בֵּית יִשְׂרָאֵל קֳדָם אֲבוּהוֹן דִּי בִשְׁמַיָּא וְאַרְעָא, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
       english:
         'May the prayers and supplications of the entire House of Israel be accepted before their Father in Heaven and on earth; and say: Amen. [Cong.: Amen]',
+      translit: {
+        sephardi:
+          "Titkabal tz'lot'hon uv'ut'hon d'chol beit Yisrael kodam avuhon di vishmaya v'ar'a, v'imru: Amen. [Cong.: Amen]",
+        ashkenazi:
+          "Tiskabal tz'los'hon uv'us'hon d'chol beis Yisroel kodom avuhon di vishmayo v'ar'o, v'imru: Omein. [Cong.: Omein]",
+        cyrillic:
+          'Титкабаль целотхон у-ваутхон де-холь бейт Исраэль кодам авухон ди ви-шмая ве-ара, ве-имру: Амен. [Общ.: Амен]',
+      },
     };
   }
   return {
@@ -291,10 +391,18 @@ function getTitkabelText(nusach: Nusach): { hebrew: string; english: string } {
       'תִּתְקַבַּל צְלוֹתְהוֹן וּבָעוּתְהוֹן דְּכָל בֵּית יִשְׂרָאֵל קֳדָם אֲבוּהוֹן דִּי בִשְׁמַיָּא, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
     english:
       'May the prayers and supplications of the entire House of Israel be accepted before their Father in Heaven; and say: Amen. [Cong.: Amen]',
+    translit: {
+      sephardi:
+        "Titkabal tz'lot'hon uv'ut'hon d'chol beit Yisrael kodam avuhon di vishmaya, v'imru: Amen. [Cong.: Amen]",
+      ashkenazi:
+        "Tiskabal tz'los'hon uv'us'hon d'chol beis Yisroel kodom avuhon di vishmayo, v'imru: Omein. [Cong.: Omein]",
+      cyrillic:
+        'Титкабаль целотхон у-ваутхон де-холь бейт Исраэль кодам авухон ди ви-шмая, ве-имру: Амен. [Общ.: Амен]',
+    },
   };
 }
 
-function getAlYisraelText(nusach: Nusach): { hebrew: string; english: string } {
+function getAlYisraelText(nusach: Nusach): KaddishSegmentText {
   switch (nusach) {
     case 'ashkenaz':
       return {
@@ -302,14 +410,30 @@ function getAlYisraelText(nusach: Nusach): { hebrew: string; english: string } {
           'עַל יִשְׂרָאֵל וְעַל רַבָּנָן וְעַל תַּלְמִידֵיהוֹן וְעַל כָּל תַּלְמִידֵי תַלְמִידֵיהוֹן, וְעַל כָּל מָאן דְּעָסְקִין בְּאוֹרַיְתָא, דִּי בְאַתְרָא הָדֵין וְדִי בְכָל אֲתַר וַאֲתַר. יְהֵא לְהוֹן וּלְכוֹן שְׁלָמָא רַבָּא, חִנָּא וְחִסְדָּא וְרַחֲמִין, וְחַיִּין אֲרִיכִין וּמְזוֹנֵי רְוִיחֵי, וּפֻרְקָנָא מִן קֳדָם אֲבוּהוֹן דִּבְשְׁמַיָּא וְאַרְעָא, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
         english:
           'Upon Israel, upon our teachers, upon their disciples and all the disciples of their disciples, and upon all who engage in the study of Torah here and in every place: may there be for them and for you abundant peace, grace, kindness, and mercy, long life, ample sustenance, and salvation from their Father in Heaven and earth; and say: Amen. [Cong.: Amen]',
+        translit: {
+          sephardi:
+            "Al Yisrael v'al rabbanan v'al talmideihon v'al kol talmidei talmideihon, v'al kol man d'askin b'oraita, di v'atra hadein v'di v'chol atar va'atar. Yehei l'hon ul'chon sh'lama rabba, china v'chisda v'rachamin, v'chayin arichin um'zonei r'vichei, ufurkana min kodam avuhon div'shmaya v'ar'a, v'imru: Amen. [Cong.: Amen]",
+          ashkenazi:
+            "Al Yisroel v'al rabbonon v'al talmideihon v'al kol talmidei talmideihon, v'al kol mon d'oskin b'oraiso, di v'asro hodein v'di v'chol asar va'asar. Yehei l'hon ul'chon sh'lomo rabbo, chino v'chisdo v'rachamin, v'chayin arichin um'zonei r'vichei, ufurkono min kodom avuhon div'shmayo v'ar'o, v'imru: Omein. [Cong.: Omein]",
+          cyrillic:
+            'Аль Исраэль ве-аль рабанан ве-аль тальмидэйхон ве-аль коль тальмидэй тальмидэйхон, ве-аль коль ман де-аскин бе-орайта, ди ве-атра хадэйн ве-ди ве-холь атар ва-атар. Егэй лехон у-лехон шлама раба, хина ве-хисда ве-рахамин, ве-хайин арихин у-мезонэй ревихэй, у-фуркана мин кодам авухон див-шмая ве-ара, ве-имру: Амен. [Общ.: Амен]',
+        },
       };
     case 'chabad_ari':
     case 'sefard':
       return {
         hebrew:
-          'עַל יִשְׂרָאֵל וְעַל רַבָּנָן וְעַל תַּלְמִידֵיהוֹן וְעַל כָּל תַּלְמִידֵי תַלְמִידֵיהוֹן, וְעַל כָּל מָאן דְּעָסְקִין בְּאוֹרַיְתָא, דִּי בְאַתְרָא הָדֵין וְדִי בְכָל אֲתַר וַאֲתַר. יְהֵא לְהוֹן וּלְכוֹן שְׁלָמָא רַבָּא, חִנָּא וְחִסְדָּא וְרַחֲמֵי, וְחַיֵּי אֲרִיכֵי וּמְזוֹנֵי רְוִיחֵי, וּפֻרְקָנָא מִן קֳדָם אֲבוּהוֹן דִּי בִשְׁמַיָּא וְאַרְעָא, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
+          'עַל יִשְׂרָאֵל וְעַל רַבָּנָן וְעַל תַּלְמִידֵיהוֹן וְעַל כָּל תַּלְמִידֵי תַלְמִידֵיהוֹן, וְעַל כָּל מָאן דְּעָסְקִין בְּאוֹרַיְתָא, דִּי בְאַתְרָא הָדֵין וְדִי בְכָל אֲתַר וַאֲתַר. יְהֵא לְהוֹן וּלְכוֹן שְׁלָמָא רַבָּא, חִנָּא וְחִסְדָּא וְרַחֲמֵי, וְחַיֵּי אֲרִיכֵי וּמְזוֹנֵי רְוִיחֵי וּפֻרְקָנָא מִן קֳדָם אֲבוּהוֹן דִּי בִשְׁמַיָּא וְאַרְעָא, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
         english:
           'Upon Israel, upon our teachers, upon their disciples and all the disciples of their disciples, and upon all who engage in the study of Torah here and in every place: may there be for them and for you abundant peace, grace, kindness, and mercy, long life, ample sustenance, and salvation from their Father in Heaven and earth; and say: Amen. [Cong.: Amen]',
+        translit: {
+          sephardi:
+            "Al Yisrael v'al rabbanan v'al talmideihon v'al kol talmidei talmideihon, v'al kol man d'askin b'oraita, di v'atra hadein v'di v'chol atar va'atar. Yehei l'hon ul'chon sh'lama rabba, china v'chisda v'rachamei, v'chayei arichei um'zonei r'vichei ufurkana min kodam avuhon di vishmaya v'ar'a, v'imru: Amen. [Cong.: Amen]",
+          ashkenazi:
+            "Al Yisroel v'al rabbonon v'al talmideihon v'al kol talmidei talmideihon, v'al kol mon d'oskin b'oraiso, di v'asro hodein v'di v'chol asar va'asar. Yehei l'hon ul'chon sh'lomo rabbo, chino v'chisdo v'rachamei, v'chayei arichei um'zonei r'vichei ufurkono min kodom avuhon di vishmayo v'ar'o, v'imru: Omein. [Cong.: Omein]",
+          cyrillic:
+            'Аль Исраэль ве-аль рабанан ве-аль тальмидэйхон ве-аль коль тальмидэй тальмидэйхон, ве-аль коль ман де-аскин бе-орайта, ди ве-атра хадэйн ве-ди ве-холь атар ва-атар. Егэй лехон у-лехон шлама раба, хина ве-хисда ве-рахамэй, ве-хайэй арихэй у-мезонэй ревихэй у-фуркана мин кодам авухон ди ви-шмая ве-ара, ве-имру: Амен. [Общ.: Амен]',
+        },
       };
     case 'edot_hamizrach':
       return {
@@ -317,6 +441,14 @@ function getAlYisraelText(nusach: Nusach): { hebrew: string; english: string } {
           'עַל יִשְׂרָאֵל וְעַל רַבָּנָן וְעַל תַּלְמִידֵיהוֹן וְעַל כָּל תַּלְמִידֵי תַלְמִידֵיהוֹן, דְּעָסְקִין בְּאוֹרַיְתָא קַדִּישְׁתָּא, דִּי בְאַתְרָא הָדֵין וְדִי בְכָל אֲתַר וַאֲתַר. יְהֵא לָנָא וּלְהוֹן וּלְכוֹן חִנָּא וְחִסְדָּא וְרַחֲמֵי מִן קֳדָם מָארֵי שְׁמַיָּא וְאַרְעָא, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
         english:
           'Upon Israel, upon our sages, upon their disciples and all the disciples of their disciples who engage in the holy Torah here and in every place: may there be for us, for them, and for you grace, kindness, and compassion from the Master of Heaven and earth; and say: Amen. [Cong.: Amen]',
+        translit: {
+          sephardi:
+            "Al Yisrael v'al rabbanan v'al talmideihon v'al kol talmidei talmideihon, d'askin b'oraita kadishta, di v'atra hadein v'di v'chol atar va'atar. Yehei lana ul'hon ul'chon china v'chisda v'rachamei min kodam marei sh'maya v'ar'a, v'imru: Amen. [Cong.: Amen]",
+          ashkenazi:
+            "Al Yisroel v'al rabbonon v'al talmideihon v'al kol talmidei talmideihon, d'oskin b'oraiso kadishto, di v'asro hodein v'di v'chol asar va'asar. Yehei lono ul'hon ul'chon chino v'chisdo v'rachamei min kodom morei sh'mayo v'ar'o, v'imru: Omein. [Cong.: Omein]",
+          cyrillic:
+            'Аль Исраэль ве-аль рабанан ве-аль тальмидэйхон ве-аль коль тальмидэй тальмидэйхон, де-аскин бе-орайта кадишта, ди ве-атра хадэйн ве-ди ве-холь атар ва-атар. Егэй лана у-лехон у-лехон хина ве-хисда ве-рахамэй мин кодам марэй шмая ве-ара, ве-имру: Амен. [Общ.: Амен]',
+        },
       };
     case 'yemenite':
       return {
@@ -324,11 +456,19 @@ function getAlYisraelText(nusach: Nusach): { hebrew: string; english: string } {
           'עַל יִשְׂרָאֵל וְעַל רַבָּנָן וְעַל תַּלְמִידֵיהוֹן וְעַל כָּל תַּלְמִידֵי תַלְמִידֵיהוֹן, דְּעָסְקִין בְּאוֹרַיְתָא קַדִּישְׁתָּא, דִּי בְאַתְרָא הָדֵין וְדִי בְכָל אֲתַר וַאֲתַר. יְהֵא לָנָא וּלְהוֹן שְׁלָמָא, חִנָּא וְחִסְדָּא וְרַחֲמֵי מִן קֳדָם מָארֵי שְׁמַיָּא וְאַרְעָא, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
         english:
           'Upon Israel, upon our sages, upon their disciples and all the disciples of their disciples who engage in the holy Torah here and in every place: may there be for us and for them peace, grace, kindness, and compassion from the Master of Heaven and earth; and say: Amen. [Cong.: Amen]',
+        translit: {
+          sephardi:
+            "Al Yisrael v'al rabbanan v'al talmideihon v'al kol talmidei talmideihon, d'askin b'oraita kadishta, di v'atra hadein v'di v'chol atar va'atar. Yehei lana ul'hon sh'lama, china v'chisda v'rachamei min kodam marei sh'maya v'ar'a, v'imru: Amen. [Cong.: Amen]",
+          ashkenazi:
+            "Al Yisroel v'al rabbonon v'al talmideihon v'al kol talmidei talmideihon, d'oskin b'oraiso kadishto, di v'asro hodein v'di v'chol asar va'asar. Yehei lono ul'hon sh'lomo, chino v'chisdo v'rachamei min kodom morei sh'mayo v'ar'o, v'imru: Omein. [Cong.: Omein]",
+          cyrillic:
+            'Аль Исраэль ве-аль рабанан ве-аль тальмидэйхон ве-аль коль тальмидэй тальмидэйхон, де-аскин бе-орайта кадишта, ди ве-атра хадэйн ве-ди ве-холь атар ва-атар. Егэй лана у-лехон шлама, хина ве-хисда ве-рахамэй мин кодам марэй шмая ве-ара, ве-имру: Амен. [Общ.: Амен]',
+        },
       };
   }
 }
 
-function getYeheiShlamaText(nusach: Nusach): { hebrew: string; english: string } {
+function getYeheiShlamaText(nusach: Nusach): KaddishSegmentText {
   switch (nusach) {
     case 'ashkenaz':
       return {
@@ -336,6 +476,14 @@ function getYeheiShlamaText(nusach: Nusach): { hebrew: string; english: string }
           'יְהֵא שְׁלָמָא רַבָּא מִן שְׁמַיָּא וְחַיִּים עָלֵינוּ וְעַל כָּל יִשְׂרָאֵל, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
         english:
           'May there be abundant peace from Heaven and life for us and for all Israel; and say: Amen. [Cong.: Amen]',
+        translit: {
+          sephardi:
+            "Yehei sh'lama rabba min sh'maya v'chayim aleinu v'al kol Yisrael, v'imru: Amen. [Cong.: Amen]",
+          ashkenazi:
+            "Yehei sh'lomo rabbo min sh'mayo v'chayim oleinu v'al kol Yisroel, v'imru: Omein. [Cong.: Omein]",
+          cyrillic:
+            'Егэй шлама раба мин шмая ве-хайим алейну ве-аль коль Исраэль, ве-имру: Амен. [Общ.: Амен]',
+        },
       };
     case 'chabad_ari':
     case 'sefard':
@@ -344,6 +492,14 @@ function getYeheiShlamaText(nusach: Nusach): { hebrew: string; english: string }
           'יְהֵא שְׁלָמָא רַבָּא מִן שְׁמַיָּא וְחַיִּים טוֹבִים עָלֵינוּ וְעַל כָּל יִשְׂרָאֵל, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
         english:
           'May there be abundant peace from Heaven and good life for us and for all Israel; and say: Amen. [Cong.: Amen]',
+        translit: {
+          sephardi:
+            "Yehei sh'lama rabba min sh'maya v'chayim tovim aleinu v'al kol Yisrael, v'imru: Amen. [Cong.: Amen]",
+          ashkenazi:
+            "Yehei sh'lomo rabbo min sh'mayo v'chayim tovim oleinu v'al kol Yisroel, v'imru: Omein. [Cong.: Omein]",
+          cyrillic:
+            'Егэй шлама раба мин шмая ве-хайим товим алейну ве-аль коль Исраэль, ве-имру: Амен. [Общ.: Амен]',
+        },
       };
     case 'edot_hamizrach':
       return {
@@ -351,6 +507,14 @@ function getYeheiShlamaText(nusach: Nusach): { hebrew: string; english: string }
           'יְהֵא שְׁלָמָא רַבָּא מִן שְׁמַיָּא, חַיִּים וְשָׂבָע וִישׁוּעָה וְנֶחָמָה וְשֵׁיזָבָא וּרְפוּאָה וּגְאֻלָּה וּסְלִיחָה וְכַפָּרָה וְרֶוַח וְהַצָּלָה לָנוּ וּלְכָל עַמּוֹ יִשְׂרָאֵל, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
         english:
           'May there be abundant peace from Heaven, life, plenty, salvation, consolation, deliverance, healing, redemption, forgiveness, atonement, relief, and rescue for us and for all His people Israel; and say: Amen. [Cong.: Amen]',
+        translit: {
+          sephardi:
+            "Yehei sh'lama rabba min sh'maya, chayim v'sava vishua v'nechama v'sheizava ur'fuah ug'ulah us'lichah v'chaparah v'revach v'hatzalah lanu ul'chol amo Yisrael, v'imru: Amen. [Cong.: Amen]",
+          ashkenazi:
+            "Yehei sh'lomo rabbo min sh'mayo, chayim v'sovo vishuo v'nechomo v'sheizovo ur'fuoh ug'uloh us'lichoh v'chaporoh v'revach v'hatzoloh lonu ul'chol amo Yisroel, v'imru: Omein. [Cong.: Omein]",
+          cyrillic:
+            'Егэй шлама раба мин шмая, хайим ве-сава вишуа ве-нехама ве-шейзава у-рефуа у-геула у-слиха ве-хапара ве-ревах ве-хацала лану у-лехоль амо Исраэль, ве-имру: Амен. [Общ.: Амен]',
+        },
       };
     case 'yemenite':
       return {
@@ -358,6 +522,14 @@ function getYeheiShlamaText(nusach: Nusach): { hebrew: string; english: string }
           'יְהֵא שְׁלָמָא רַבָּא מִן שְׁמַיָּא, וְסִיַּעְתָּא וּפֻרְקָנָא וּרְוָחָא וְחִנָּא וְחִסְדָּא וְרַחֲמֵי עָלֵינוּ וְעַל כָּל יִשְׂרָאֵל, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]',
         english:
           'May there be abundant peace from Heaven, assistance, salvation, relief, grace, kindness, and mercy for us and for all Israel; and say: Amen. [Cong.: Amen]',
+        translit: {
+          sephardi:
+            "Yehei sh'lama rabba min sh'maya, v'siyata ufurkana ur'vacha v'china v'chisda v'rachamei aleinu v'al kol Yisrael, v'imru: Amen. [Cong.: Amen]",
+          ashkenazi:
+            "Yehei sh'lomo rabbo min sh'mayo, v'siyato ufurkono ur'vocho v'chino v'chisdo v'rachamei oleinu v'al kol Yisroel, v'imru: Omein. [Cong.: Omein]",
+          cyrillic:
+            'Егэй шлама раба мин шмая, ве-сията у-фуркана у-реваха ве-хина ве-хисда ве-рахамэй алейну ве-аль коль Исраэль, ве-имру: Амен. [Общ.: Амен]',
+        },
       };
   }
 }
@@ -365,25 +537,43 @@ function getYeheiShlamaText(nusach: Nusach): { hebrew: string; english: string }
 function getOsehShalomText(
   nusach: Nusach,
   aseretYemeiTeshuvah: boolean
-): { hebrew: string; english: string } {
+): KaddishSegmentText {
   const shalomWord = aseretYemeiTeshuvah ? 'הַשָּׁלוֹם' : 'שָׁלוֹם';
   const shalomWordEn = aseretYemeiTeshuvah ? 'the peace' : 'peace';
+  const shalomSeph = aseretYemeiTeshuvah ? 'hashalom' : 'shalom';
+  const shalomAshk = aseretYemeiTeshuvah ? 'hasholom' : 'sholom';
+  const shalomCyr = aseretYemeiTeshuvah ? 'ха-шалом' : 'шалом';
 
   if (nusach === 'edot_hamizrach') {
     return {
       hebrew: `עוֹשֶׂה ${shalomWord} בִּמְרוֹמָיו, הוּא בְּרַחֲמָיו יַעֲשֶׂה שָׁלוֹם עָלֵינוּ וְעַל כָּל עַמּוֹ יִשְׂרָאֵל, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]`,
       english: `He who makes ${shalomWordEn} in His heights, may He in His mercy make peace upon us and upon all His people Israel; and say: Amen. [Cong.: Amen]`,
+      translit: {
+        sephardi: `Oseh ${shalomSeph} bimromav, Hu b'rachamav ya'aseh shalom aleinu v'al kol amo Yisrael, v'imru: Amen. [Cong.: Amen]`,
+        ashkenazi: `Oseh ${shalomAshk} bimromov, Hu b'rachamov ya'aseh sholom oleinu v'al kol amo Yisroel, v'imru: Omein. [Cong.: Omein]`,
+        cyrillic: `Осэ ${shalomCyr} бимромав, Гу бе-рахамав яасэ шалом алейну ве-аль коль амо Исраэль, ве-имру: Амен. [Общ.: Амен]`,
+      },
     };
   }
   if (nusach === 'sefard' || nusach === 'yemenite') {
     return {
       hebrew: `עוֹשֶׂה ${shalomWord} בִּמְרוֹמָיו, הוּא בְּרַחֲמָיו יַעֲשֶׂה שָׁלוֹם עָלֵינוּ וְעַל כָּל יִשְׂרָאֵל, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]`,
       english: `He who makes ${shalomWordEn} in His heights, may He in His mercy make peace upon us and upon all Israel; and say: Amen. [Cong.: Amen]`,
+      translit: {
+        sephardi: `Oseh ${shalomSeph} bimromav, Hu b'rachamav ya'aseh shalom aleinu v'al kol Yisrael, v'imru: Amen. [Cong.: Amen]`,
+        ashkenazi: `Oseh ${shalomAshk} bimromov, Hu b'rachamov ya'aseh sholom oleinu v'al kol Yisroel, v'imru: Omein. [Cong.: Omein]`,
+        cyrillic: `Осэ ${shalomCyr} бимромав, Гу бе-рахамав яасэ шалом алейну ве-аль коль Исраэль, ве-имру: Амен. [Общ.: Амен]`,
+      },
     };
   }
   return {
     hebrew: `עוֹשֶׂה ${shalomWord} בִּמְרוֹמָיו, הוּא יַעֲשֶׂה שָׁלוֹם עָלֵינוּ וְעַל כָּל יִשְׂרָאֵל, וְאִמְרוּ אָמֵן. [עוֹנִים: אָמֵן]`,
     english: `He who makes ${shalomWordEn} in His heights, may He make peace upon us and upon all Israel; and say: Amen. [Cong.: Amen]`,
+    translit: {
+      sephardi: `Oseh ${shalomSeph} bimromav, Hu ya'aseh shalom aleinu v'al kol Yisrael, v'imru: Amen. [Cong.: Amen]`,
+      ashkenazi: `Oseh ${shalomAshk} bimromov, Hu ya'aseh sholom oleinu v'al kol Yisroel, v'imru: Omein. [Cong.: Omein]`,
+      cyrillic: `Осэ ${shalomCyr} бимромав, Гу яасэ шалом алейну ве-аль коль Исраэль, ве-имру: Амен. [Общ.: Амен]`,
+    },
   };
 }
 
@@ -400,6 +590,18 @@ export function getKaddishLiturgy(
   const yeheiShlama = getYeheiShlamaText(nusach);
   const osehShalom = getOsehShalomText(nusach, aseretYemeiTeshuvah);
 
+  const combinedClosingTranslit: TranslitMap = {
+    sephardi: `${yeheiShlama.translit.sephardi} ${osehShalom.translit.sephardi}`,
+    ashkenazi: `${yeheiShlama.translit.ashkenazi} ${osehShalom.translit.ashkenazi}`,
+    cyrillic: `${yeheiShlama.translit.cyrillic} ${osehShalom.translit.cyrillic}`,
+  };
+
+  const siyumAlYisraelTranslit: TranslitMap = {
+    sephardi: `[At a Siyum:] ${alYisrael.translit.sephardi}`,
+    ashkenazi: `[At a Siyum:] ${alYisrael.translit.ashkenazi}`,
+    cyrillic: `[На Сиюме:] ${alYisrael.translit.cyrillic}`,
+  };
+
   const blocks: KaddishBlockData[] = [
     {
       id: 'coreOpening',
@@ -412,6 +614,7 @@ export function getKaddishLiturgy(
       rubricEnglish: 'Stand with feet together facing Jerusalem and begin aloud (requires a minyan of 10).',
       hebrew: opening.hebrew,
       english: opening.english,
+      translit: opening.translit,
       translationKey: 'kaddish_opening',
     },
     {
@@ -425,6 +628,7 @@ export function getKaddishLiturgy(
       rubricEnglish: 'For Burial or Siyum Kaddish (E), say this opening instead of Step 1, then continue to Step 2.',
       hebrew: burialOpening.hebrew,
       english: burialOpening.english,
+      translit: burialOpening.translit,
       translationKey: 'kaddish_burial_opening',
     },
     {
@@ -444,6 +648,7 @@ export function getKaddishLiturgy(
       rubricEnglish: 'Congregation and reciter answer aloud together with full concentration.',
       hebrew: yeheiShmei.hebrew,
       english: yeheiShmei.english,
+      translit: yeheiShmei.translit,
       translationKey: 'kaddish_yehei_shmei',
     },
     {
@@ -465,6 +670,7 @@ export function getKaddishLiturgy(
         'A · Chatzi Kaddish STOPS HERE · B · Kaddish Yatom JUMPS TO STEP 6',
       hebrew: yitbarach.hebrew,
       english: yitbarach.english,
+      translit: yitbarach.translit,
       translationKey: 'kaddish_yitbarach',
     },
     {
@@ -478,6 +684,7 @@ export function getKaddishLiturgy(
       rubricEnglish: 'Said ONLY in Full Kaddish (D) by the prayer leader after Amidah — then continue to Step 6.',
       hebrew: titkabel.hebrew,
       english: titkabel.english,
+      translit: titkabel.translit,
       translationKey: 'kaddish_titkabel',
     },
     {
@@ -491,6 +698,7 @@ export function getKaddishLiturgy(
       rubricEnglish: 'Said in Kaddish D’Rabanan (C) after Torah study and at a Siyum (E) — then continue to Step 6.',
       hebrew: alYisrael.hebrew,
       english: alYisrael.english,
+      translit: alYisrael.translit,
       translationKey: 'kaddish_al_yisrael',
     },
     {
@@ -506,6 +714,7 @@ export function getKaddishLiturgy(
         'At Oseh Shalom: take 3 steps back, bow left ("Oseh shalom"), bow right ("Hu ya’aseh shalom"), and bow center ("Aleinu v’al kol Yisrael").',
       hebrew: `${yeheiShlama.hebrew}\n${osehShalom.hebrew}`,
       english: `${yeheiShlama.english} ${osehShalom.english}`,
+      translit: combinedClosingTranslit,
       translationKey: 'kaddish_closing',
     },
     {
@@ -517,6 +726,7 @@ export function getKaddishLiturgy(
       applicableTypes: ['kaddishYatom', 'kaddishDrabanan', 'kaddishShalem', 'kaddishHagadol'],
       hebrew: osehShalom.hebrew,
       english: osehShalom.english,
+      translit: osehShalom.translit,
       translationKey: 'kaddish_oseh_shalom',
     },
   ];
@@ -528,14 +738,25 @@ export function getKaddishLiturgy(
       rubricEnglish: 'Recited standing by the Shaliach Tzibbur; concludes at "da’amiran b’alma v’imru Amen".',
       rubricKey: 'kaddish_rubric_chatzi',
       paragraphs: [
-        { hebrew: opening.hebrew, english: opening.english, translationKey: 'kaddish_opening' },
+        {
+          hebrew: opening.hebrew,
+          english: opening.english,
+          translit: opening.translit,
+          translationKey: 'kaddish_opening',
+        },
         {
           hebrew: yeheiShmei.hebrew,
           english: yeheiShmei.english,
+          translit: yeheiShmei.translit,
           translationKey: 'kaddish_yehei_shmei',
           highlightRole: 'congregation',
         },
-        { hebrew: yitbarach.hebrew, english: yitbarach.english, translationKey: 'kaddish_yitbarach' },
+        {
+          hebrew: yitbarach.hebrew,
+          english: yitbarach.english,
+          translit: yitbarach.translit,
+          translationKey: 'kaddish_yitbarach',
+        },
       ],
     },
     kaddishYatom: {
@@ -546,23 +767,36 @@ export function getKaddishLiturgy(
         'Mourners stand and recite aloud. At Oseh Shalom, take 3 small steps back and bow left, right, and center.',
       rubricKey: 'kaddish_rubric_yatom',
       paragraphs: [
-        { hebrew: opening.hebrew, english: opening.english, translationKey: 'kaddish_opening' },
+        {
+          hebrew: opening.hebrew,
+          english: opening.english,
+          translit: opening.translit,
+          translationKey: 'kaddish_opening',
+        },
         {
           hebrew: yeheiShmei.hebrew,
           english: yeheiShmei.english,
+          translit: yeheiShmei.translit,
           translationKey: 'kaddish_yehei_shmei',
           highlightRole: 'congregation',
         },
-        { hebrew: yitbarach.hebrew, english: yitbarach.english, translationKey: 'kaddish_yitbarach' },
+        {
+          hebrew: yitbarach.hebrew,
+          english: yitbarach.english,
+          translit: yitbarach.translit,
+          translationKey: 'kaddish_yitbarach',
+        },
         {
           hebrew: yeheiShlama.hebrew,
           english: yeheiShlama.english,
+          translit: yeheiShlama.translit,
           translationKey: 'kaddish_yehei_shlama',
           highlightRole: 'closing',
         },
         {
           hebrew: osehShalom.hebrew,
           english: osehShalom.english,
+          translit: osehShalom.translit,
           translationKey: 'kaddish_oseh_shalom',
           highlightRole: 'closing',
         },
@@ -576,29 +810,43 @@ export function getKaddishLiturgy(
         'Recited standing after studying Rabbinic texts, Korbanot, or Pitum HaKetoret. Includes the highlighted "Al Yisrael" blessing for Torah scholars.',
       rubricKey: 'kaddish_rubric_drabanan',
       paragraphs: [
-        { hebrew: opening.hebrew, english: opening.english, translationKey: 'kaddish_opening' },
+        {
+          hebrew: opening.hebrew,
+          english: opening.english,
+          translit: opening.translit,
+          translationKey: 'kaddish_opening',
+        },
         {
           hebrew: yeheiShmei.hebrew,
           english: yeheiShmei.english,
+          translit: yeheiShmei.translit,
           translationKey: 'kaddish_yehei_shmei',
           highlightRole: 'congregation',
         },
-        { hebrew: yitbarach.hebrew, english: yitbarach.english, translationKey: 'kaddish_yitbarach' },
+        {
+          hebrew: yitbarach.hebrew,
+          english: yitbarach.english,
+          translit: yitbarach.translit,
+          translationKey: 'kaddish_yitbarach',
+        },
         {
           hebrew: alYisrael.hebrew,
           english: alYisrael.english,
+          translit: alYisrael.translit,
           translationKey: 'kaddish_al_yisrael',
           highlightRole: 'unique',
         },
         {
           hebrew: yeheiShlama.hebrew,
           english: yeheiShlama.english,
+          translit: yeheiShlama.translit,
           translationKey: 'kaddish_yehei_shlama',
           highlightRole: 'closing',
         },
         {
           hebrew: osehShalom.hebrew,
           english: osehShalom.english,
+          translit: osehShalom.translit,
           translationKey: 'kaddish_oseh_shalom',
           highlightRole: 'closing',
         },
@@ -612,29 +860,43 @@ export function getKaddishLiturgy(
         'Recited by the prayer leader after the Amidah. Includes the highlighted "Titkabel" prayer for acceptance of all prayers.',
       rubricKey: 'kaddish_rubric_shalem',
       paragraphs: [
-        { hebrew: opening.hebrew, english: opening.english, translationKey: 'kaddish_opening' },
+        {
+          hebrew: opening.hebrew,
+          english: opening.english,
+          translit: opening.translit,
+          translationKey: 'kaddish_opening',
+        },
         {
           hebrew: yeheiShmei.hebrew,
           english: yeheiShmei.english,
+          translit: yeheiShmei.translit,
           translationKey: 'kaddish_yehei_shmei',
           highlightRole: 'congregation',
         },
-        { hebrew: yitbarach.hebrew, english: yitbarach.english, translationKey: 'kaddish_yitbarach' },
+        {
+          hebrew: yitbarach.hebrew,
+          english: yitbarach.english,
+          translit: yitbarach.translit,
+          translationKey: 'kaddish_yitbarach',
+        },
         {
           hebrew: titkabel.hebrew,
           english: titkabel.english,
+          translit: titkabel.translit,
           translationKey: 'kaddish_titkabel',
           highlightRole: 'unique',
         },
         {
           hebrew: yeheiShlama.hebrew,
           english: yeheiShlama.english,
+          translit: yeheiShlama.translit,
           translationKey: 'kaddish_yehei_shlama',
           highlightRole: 'closing',
         },
         {
           hebrew: osehShalom.hebrew,
           english: osehShalom.english,
+          translit: osehShalom.translit,
           translationKey: 'kaddish_oseh_shalom',
           highlightRole: 'closing',
         },
@@ -651,31 +913,41 @@ export function getKaddishLiturgy(
         {
           hebrew: burialOpening.hebrew,
           english: burialOpening.english,
+          translit: burialOpening.translit,
           translationKey: 'kaddish_burial_opening',
           highlightRole: 'unique',
         },
         {
           hebrew: yeheiShmei.hebrew,
           english: yeheiShmei.english,
+          translit: yeheiShmei.translit,
           translationKey: 'kaddish_yehei_shmei',
           highlightRole: 'congregation',
         },
-        { hebrew: yitbarach.hebrew, english: yitbarach.english, translationKey: 'kaddish_yitbarach' },
+        {
+          hebrew: yitbarach.hebrew,
+          english: yitbarach.english,
+          translit: yitbarach.translit,
+          translationKey: 'kaddish_yitbarach',
+        },
         {
           hebrew: `[בְּסִיּוּם:] ${alYisrael.hebrew}`,
           english: `[At a Siyum:] ${alYisrael.english}`,
+          translit: siyumAlYisraelTranslit,
           translationKey: 'kaddish_al_yisrael',
           highlightRole: 'unique',
         },
         {
           hebrew: yeheiShlama.hebrew,
           english: yeheiShlama.english,
+          translit: yeheiShlama.translit,
           translationKey: 'kaddish_yehei_shlama',
           highlightRole: 'closing',
         },
         {
           hebrew: osehShalom.hebrew,
           english: osehShalom.english,
+          translit: osehShalom.translit,
           translationKey: 'kaddish_oseh_shalom',
           highlightRole: 'closing',
         },

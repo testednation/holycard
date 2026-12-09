@@ -10,7 +10,12 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { AppLanguage, TranslationLanguage, UI_STRINGS } from '../../data/languages';
+import {
+  AppLanguage,
+  TranslationLanguage,
+  TransliterationStyle,
+  UI_STRINGS,
+} from '../../data/languages';
 import { NUSACH_META, NUSACH_ORDER } from '../../data/liturgy';
 import { HEBREW_FONTS, sanitizeHebrewFontId } from '../../data/presets';
 import { DesignPreset, DivineNameFormat, Orientation, PrintSides } from '../../types/card';
@@ -32,6 +37,7 @@ import {
 } from './types';
 
 export const KADDISH_STORAGE_KEY = 'siddur_press_kaddish_card_v1';
+const KADDISH_TRANSLIT_MIGRATION_KEY = 'siddur_press_kaddish_tr_default_v2';
 let lastHandledKaddishLangTick = 0;
 
 function sanitizeDivineName(value: unknown): DivineNameFormat {
@@ -41,20 +47,35 @@ function sanitizeDivineName(value: unknown): DivineNameFormat {
 function loadSavedKaddishConfig(): KaddishCardConfig {
   try {
     const raw = localStorage.getItem(KADDISH_STORAGE_KEY);
-    if (!raw) return DEFAULT_KADDISH_CONFIG;
+    if (!raw) {
+      localStorage.setItem(KADDISH_TRANSLIT_MIGRATION_KEY, '1');
+      return DEFAULT_KADDISH_CONFIG;
+    }
     const parsed = JSON.parse(raw) as Partial<KaddishCardConfig>;
     const migratedLangs: TranslationLanguage[] = Array.isArray(parsed.translationLanguages)
       ? parsed.translationLanguages
       : parsed.languageMode === 'hebrew_english'
       ? ['en']
       : DEFAULT_KADDISH_CONFIG.translationLanguages;
+    const alreadyMigrated = localStorage.getItem(KADDISH_TRANSLIT_MIGRATION_KEY) === '1';
+    let showTranslit =
+      typeof parsed.showTransliteration === 'boolean'
+        ? parsed.showTransliteration
+        : DEFAULT_KADDISH_CONFIG.showTransliteration;
+    if (!alreadyMigrated) {
+      showTranslit = true;
+      localStorage.setItem(KADDISH_TRANSLIT_MIGRATION_KEY, '1');
+    }
     return {
       ...DEFAULT_KADDISH_CONFIG,
       ...parsed,
       cardMode: parsed.cardMode === 'full_separate' ? 'full_separate' : 'unified_guide',
       aseretYemeiTeshuvah: Boolean(parsed.aseretYemeiTeshuvah),
       translationLanguages: migratedLangs,
-      showTransliteration: Boolean(parsed.showTransliteration),
+      showTransliteration: showTranslit,
+      fontSizePt: !alreadyMigrated && typeof parsed.fontSizePt === 'number' && parsed.fontSizePt > 10.5
+        ? DEFAULT_KADDISH_CONFIG.fontSizePt
+        : parsed.fontSizePt ?? DEFAULT_KADDISH_CONFIG.fontSizePt,
       transliterationStyle:
         parsed.transliterationStyle ?? DEFAULT_KADDISH_CONFIG.transliterationStyle,
       auxFontScale:
@@ -610,6 +631,41 @@ export const KaddishStudio: React.FC<KaddishStudioProps> = ({
               >
                 Full Texts
               </button>
+            </div>
+
+            <div className="flex items-center gap-0.5 rounded-md bg-stone-200/70 p-0.5">
+              <button
+                type="button"
+                onClick={() => handleUpdate({ showTransliteration: !config.showTransliteration })}
+                className={`rounded px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                  config.showTransliteration
+                    ? 'bg-stone-900 text-stone-50 shadow-xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                {ui.transliteration}
+              </button>
+              {config.showTransliteration &&
+                (
+                  [
+                    ['sephardi', 'Seph'],
+                    ['ashkenazi', 'Ashk'],
+                    ['cyrillic', 'Кир'],
+                  ] as [TransliterationStyle, string][]
+                ).map(([style, label]) => (
+                  <button
+                    key={style}
+                    type="button"
+                    onClick={() => handleUpdate({ transliterationStyle: style })}
+                    className={`rounded px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                      config.transliterationStyle === style
+                        ? 'bg-white text-stone-950 shadow-xs'
+                        : 'text-stone-600 hover:text-stone-900'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
             </div>
 
             <div className="flex items-center gap-0.5 rounded-md bg-stone-200/70 p-0.5">
