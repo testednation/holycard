@@ -12,6 +12,11 @@ import {
   PaperTexture,
 } from '../types/card';
 import { DedicationTemplateId } from '../utils/hebrewDate';
+import {
+  EXTRA_MODULE_MAP,
+  EXTRA_MODULE_STORAGE_KEYS,
+  isExtraModuleId,
+} from '../modules/liturgy/registry';
 
 export type MonogramMode = 'none' | 'text' | 'logo';
 
@@ -125,6 +130,7 @@ export const ALL_MODULE_STORAGE_KEYS = [
   'siddur_press_misheberach_card_v1',
   'siddur_press_brit_milah_card_v1',
   'siddur_press_chuppah_card_v1',
+  ...EXTRA_MODULE_STORAGE_KEYS,
 ] as const;
 
 export const SIMCHA_PACKS: SimchaPackDefinition[] = [
@@ -249,6 +255,38 @@ export const SIMCHA_PACKS: SimchaPackDefinition[] = [
       headingFont: 'frank_ruhl',
       headerStyle: 'archival',
       dividerStyle: 'hairline',
+    },
+  },
+  {
+    id: 'holidays_home_pack',
+    name: 'Jewish Home & Holiday Collection',
+    subtitle: 'Chanukah Menorah, Sefirat HaOmer chart, Sukkot Ushpizin, Asher Yatzar & Mezuzah cards.',
+    occasionTag: '5 Coordinated Cards',
+    modules: [
+      { id: 'chanukah', label: 'Chanukah Candle Lighting' },
+      { id: 'sefirat_haomer', label: 'Sefirat HaOmer Chart' },
+      { id: 'sukkot_ushpizin', label: 'Sukkot & Ushpizin' },
+      { id: 'asheryatzar', label: 'Asher Yatzar Plaque' },
+      { id: 'mezuzah_home', label: 'Mezuzah & Home Blessing' },
+    ],
+    defaultDedicationTemplate: 'shabbat_hosts',
+    theme: {
+      id: 'pack_holidays_home',
+      name: 'Jerusalem Stone & Royal Cobalt',
+      colors: {
+        paperBg: '#FBF8F1',
+        inkColor: '#1A1F29',
+        headingColor: '#1B3A63',
+        accentColor: '#9E742E',
+        mutedColor: '#5B6270',
+      },
+      borderStyle: 'vilna_double',
+      emblemStyle: 'menorah',
+      paperTexture: 'cotton',
+      hebrewFont: 'frank_ruhl',
+      headingFont: 'frank_ruhl',
+      headerStyle: 'medallion',
+      dividerStyle: 'ornamental',
     },
   },
 ];
@@ -547,6 +585,9 @@ export const StudioSuiteProvider: React.FC<{
   );
 
   const getActiveStorageKey = useCallback((): string => {
+    if (isExtraModuleId(activeModule)) {
+      return EXTRA_MODULE_MAP[activeModule].storageKey;
+    }
     switch (activeModule) {
       case 'kiddush':
         return 'siddur_press_kiddush_card_v2';

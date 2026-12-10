@@ -131,6 +131,78 @@ const SPECIAL_WORDS_SEPHARDI: Record<string, string> = {
   'שְׁלָמָא': "sh'lama",
   'שְׁמַיָּא': "sh'maya",
   'בִּמְרוֹמָיו': 'bimromav',
+  'אֲשֶׁר': 'asher',
+  'קִדְּשָׁנוּ': "kid'shanu",
+  'וְצִוָּנוּ': "v'tzivanu",
+  'לְהַדְלִיק': "l'hadlik",
+  'חֲנֻכָּה': 'Chanukah',
+  'שֶׁעָשָׂה': "she'asah",
+  'נִסִּים': 'nissim',
+  'לַאֲבוֹתֵינוּ': "la'avoteinu",
+  'הַנֵּרוֹת': 'haneirot',
+  'הַלָּלוּ': 'hallalu',
+  'מָעוֹז': "Ma'oz",
+  'צוּר': 'Tzur',
+  'יְשׁוּעָתִי': "yeshu'ati",
+  'סְפִירַת': "s'firat",
+  'הָעֹמֶר': "ha'omer",
+  'לָעֹמֶר': "la'omer",
+  'עֹמֶר': 'omer',
+  'שָׁבוּעוֹת': "shavu'ot",
+  'שָׁבוּעַ': "shavu'a",
+  'אָנָּא': 'Anna',
+  'בְּכֹחַ': "b'choach",
+  'נְטִילַת': "n'tilat",
+  'יָדַיִם': 'yadayim',
+  'לוּלָב': 'lulav',
+  'אֻשְׁפִּיזִין': 'ushpizin',
+  'עִלָּאִין': "ila'in",
+  'יִזְכֹּר': 'Yizkor',
+  'אֱלֹהִים': 'Elohim',
+  'נִשְׁמַת': 'nishmat',
+  'כֹּהֲנִים': 'Kohanim',
+  'אַהֲרֹן': 'Aharon',
+  'דָּוִד': 'David',
+  'יוֹסֵף': 'Yosef',
+  'תְּפִלִּין': 'tefillin',
+  'לְהָנִיחַ': "l'haniach",
+  'צִיצִית': 'tzitzit',
+  'לְהִתְעַטֵּף': "l'hitateif",
+  'מְזוּזָה': 'mezuzah',
+  'לִקְבּוֹעַ': "likbo'a",
+  'פִּדְיוֹן': 'pidyon',
+  'הַבֵּן': 'haben',
+  'חַלָּה': 'challah',
+  'לְהַפְרִישׁ': "l'hafrish",
+  'טְבִילַת': "t'vilat",
+  'כֵּלִים': 'keilim',
+  'כֶּלִי': 'keli',
+  'לְבָנָה': 'levanah',
+  'הַפְטָרָה': 'haftarah',
+  'הַמַּפִּיל': 'hamapil',
+  'רִבּוֹנוֹ': 'Ribono',
+  'וְהִגִּיעָנוּ': "v'higi'anu",
+  'וְקִיְּמָנוּ': "v'kiyemanu",
+  'לַזְּמַן': 'lazman',
+  'הַזֶּה': 'hazeh',
+  'יְהִי': 'Yehi',
+  'רָצוֹן': 'ratzon',
+  'מִלְּפָנֶיךָ': "mil'fanecha",
+  'יְבָרֶכְךָ': "Y'varechecha",
+  'וְיִשְׁמְרֶךָ': "v'yishmerecha",
+  'יָאֵר': "Ya'eir",
+  'פָּנָיו': 'panav',
+  'אֵלֶיךָ': 'eilecha',
+  'וִיחֻנֶּךָּ': 'vichuneka',
+  'יִשָּׂא': 'Yisa',
+  'וְיָשֵׂם': "v'yaseim",
+  'מְזוֹנוֹת': 'mezonot',
+  'שֶׁהַכֹּל': 'shehakol',
+  'נִהְיָה': 'nihyah',
+  'בִּדְבָרוֹ': "bid'varo",
+  'הָעֵץ': "ha'etz",
+  'הָאֲדָמָה': "ha'adamah",
+  'נְפָשׁוֹת': 'nefashot',
 };
 
 const SPECIAL_WORDS_ASHKENAZI: Record<string, string> = {
@@ -241,6 +313,78 @@ const SPECIAL_WORDS_ASHKENAZI: Record<string, string> = {
   'שְׁלָמָא': "sh'lomo",
   'שְׁמַיָּא': "sh'mayo",
   'בִּמְרוֹמָיו': 'bimromov',
+  'אֲשֶׁר': 'asher',
+  'קִדְּשָׁנוּ': "kid'shonu",
+  'וְצִוָּנוּ': "v'tzivonu",
+  'לְהַדְלִיק': "l'hadlik",
+  'חֲנֻכָּה': 'Chanukoh',
+  'שֶׁעָשָׂה': "she'osoh",
+  'נִסִּים': 'nissim',
+  'לַאֲבוֹתֵינוּ': "la'avoseinu",
+  'הַנֵּרוֹת': 'haneiros',
+  'הַלָּלוּ': 'hallolu',
+  'מָעוֹז': "Mo'oz",
+  'צוּר': 'Tzur',
+  'יְשׁוּעָתִי': "yeshu'osi",
+  'סְפִירַת': "s'firas",
+  'הָעֹמֶר': "ho'omer",
+  'לָעֹמֶר': "lo'omer",
+  'עֹמֶר': 'omer',
+  'שָׁבוּעוֹת': "shavu'os",
+  'שָׁבוּעַ': "shavu'a",
+  'אָנָּא': 'Onno',
+  'בְּכֹחַ': "b'choach",
+  'נְטִילַת': "n'tilas",
+  'יָדַיִם': 'yodayim',
+  'לוּלָב': 'lulov',
+  'אֻשְׁפִּיזִין': 'ushpizin',
+  'עִלָּאִין': "ilo'in",
+  'יִזְכֹּר': 'Yizkor',
+  'אֱלֹהִים': 'Elohim',
+  'נִשְׁמַת': 'nishmas',
+  'כֹּהֲנִים': 'Kohanim',
+  'אַהֲרֹן': 'Aharon',
+  'דָּוִד': 'Dovid',
+  'יוֹסֵף': 'Yosef',
+  'תְּפִלִּין': 'tefillin',
+  'לְהָנִיחַ': "l'honiach",
+  'צִיצִית': 'tzitzis',
+  'לְהִתְעַטֵּף': "l'his'ateif",
+  'מְזוּזָה': 'mezuzoh',
+  'לִקְבּוֹעַ': "likbo'a",
+  'פִּדְיוֹן': 'pidyon',
+  'הַבֵּן': 'haben',
+  'חַלָּה': 'challoh',
+  'לְהַפְרִישׁ': "l'hafrish",
+  'טְבִילַת': "t'vilas",
+  'כֵּלִים': 'keilim',
+  'כֶּלִי': 'keli',
+  'לְבָנָה': 'levonoh',
+  'הַפְטָרָה': 'haftoroh',
+  'הַמַּפִּיל': 'hamapil',
+  'רִבּוֹנוֹ': 'Ribono',
+  'וְהִגִּיעָנוּ': "v'higi'onu",
+  'וְקִיְּמָנוּ': "v'kiyemonu",
+  'לַזְּמַן': 'lazman',
+  'הַזֶּה': 'hazeh',
+  'יְהִי': 'Yehi',
+  'רָצוֹן': 'rotzon',
+  'מִלְּפָנֶיךָ': "mil'fonecho",
+  'יְבָרֶכְךָ': "Y'vorechecho",
+  'וְיִשְׁמְרֶךָ': "v'yishmerecho",
+  'יָאֵר': "Yo'eir",
+  'פָּנָיו': 'ponov',
+  'אֵלֶיךָ': 'eilecho',
+  'וִיחֻנֶּךָּ': 'vichuneko',
+  'יִשָּׂא': 'Yiso',
+  'וְיָשֵׂם': "v'yoseim",
+  'מְזוֹנוֹת': 'mezonos',
+  'שֶׁהַכֹּל': 'shehakol',
+  'נִהְיָה': 'nihyoh',
+  'בִּדְבָרוֹ': "bid'voro",
+  'הָעֵץ': "ho'eitz",
+  'הָאֲדָמָה': "ho'adomoh",
+  'נְפָשׁוֹת': 'nefoshos',
 };
 
 interface ParsedCluster {
@@ -591,6 +735,21 @@ function latinToCyrillicPhonetic(latin: string): string {
   return res.replace(/'/g, '');
 }
 
+const BRACKET_CUE_MAP: Record<string, Record<TransliterationStyle, string>> = {
+  '[חַזָּן:]': { sephardi: '[Chazzan:]', ashkenazi: '[Chazzan:]', cyrillic: '[Хазан:]' },
+  '[ש״ץ:]': { sephardi: '[Leader:]', ashkenazi: '[Leader:]', cyrillic: '[Ведущий:]' },
+  '[כֹּהֲנִים:]': { sephardi: '[Kohanim:]', ashkenazi: '[Kohanim:]', cyrillic: '[Коэны:]' },
+  '[קָהָל:]': { sephardi: '[Cong.:]', ashkenazi: '[Cong.:]', cyrillic: '[Общ.:]' },
+  '[קָהָל וְש״ץ:]': { sephardi: '[Cong. & Leader:]', ashkenazi: '[Cong. & Leader:]', cyrillic: '[Общ. и ведущий:]' },
+  '[אָב:]': { sephardi: '[Father:]', ashkenazi: '[Father:]', cyrillic: '[Отец:]' },
+  '[כֹּהֵן:]': { sephardi: '[Kohen:]', ashkenazi: '[Kohen:]', cyrillic: '[Коэн:]' },
+  '[עוֹנִים: אָמֵן]': { sephardi: '[Cong.: Amen]', ashkenazi: '[Cong.: Omein]', cyrillic: '[Общ.: Амен]' },
+  '[קָהָל: אָמֵן]': { sephardi: '[Cong.: Amen]', ashkenazi: '[Cong.: Omein]', cyrillic: '[Общ.: Амен]' },
+  '[קָהָל: כֵּן יְהִי רָצוֹן]': { sephardi: '[Cong.: Kein Yehi Ratzon]', ashkenazi: '[Cong.: Kein Yehi Rotzon]', cyrillic: '[Общ.: Кен еги рацон]' },
+  '[קָהָל: בָּרוּךְ הוּא וּבָרוּךְ שְׁמוֹ]': { sephardi: '[Cong.: Baruch Hu uVaruch Shemo]', ashkenazi: '[Cong.: Boruch Hu uVoruch Shemo]', cyrillic: '[Общ.: Барух Гу у-Варух Шемо]' },
+  '[ג׳ פְּעָמִים]': { sephardi: '[3 times]', ashkenazi: '[3 times]', cyrillic: '[3 раза]' },
+};
+
 /**
  * Transliterates Hebrew text (with nikud) into readable phonetic transliteration
  * in Sephardi, Ashkenazi, or Cyrillic phonetic style.
@@ -601,15 +760,38 @@ export function transliterateHebrew(
 ): string {
   if (!text) return '';
   const isAshkenazi = style === 'ashkenazi';
+
+  // Split around bracketed speaker cues so cues map cleanly instead of literal Hebrew translit
+  const segments = text.split(/(\[[^\]]+\])/g);
+  return segments
+    .map((segment) => {
+      if (!segment) return '';
+      if (segment.startsWith('[') && segment.endsWith(']')) {
+        const mapped = BRACKET_CUE_MAP[segment];
+        if (mapped) return mapped[style];
+        // Otherwise transliterate interior cleanly
+        const inner = segment.slice(1, -1);
+        return `[${transliteratePlainHebrew(inner, isAshkenazi, style)}]`;
+      }
+      return transliteratePlainHebrew(segment, isAshkenazi, style);
+    })
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function transliteratePlainHebrew(
+  text: string,
+  isAshkenazi: boolean,
+  style: TransliterationStyle
+): string {
   const words = text.split(/(\s+)/);
   const latin = words
     .map((token) => {
       if (/^\s+$/.test(token)) return token;
       return transliterateWordLatin(token, isAshkenazi);
     })
-    .join('')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .join('');
 
   if (style === 'cyrillic') {
     return latinToCyrillicPhonetic(latin);

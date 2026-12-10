@@ -31,6 +31,9 @@ import { HadlakatNeirotStudio } from './modules/hadlakatneirot/HadlakatNeirotStu
 import { BirkatHaMazonStudio } from './modules/birkathamazon/BirkatHaMazonStudio';
 import { HavdalahStudio } from './modules/havdalah/HavdalahStudio';
 import { KaddishStudio } from './modules/kaddish/KaddishStudio';
+import { UniversalCardStudio } from './modules/liturgy/UniversalCardStudio';
+import { EXTRA_MODULE_MAP, isExtraModuleId } from './modules/liturgy/registry';
+import { ExtraModuleId } from './modules/liturgy/types';
 import { AppLanguage, TranslationLanguage, UI_STRINGS } from './data/languages';
 import { NUSACH_META, NUSACH_ORDER } from './data/liturgy';
 import {
@@ -258,6 +261,7 @@ export default function App() {
     | 'misheberach'
     | 'britmilah'
     | 'chuppah'
+    | ExtraModuleId
   >(() => {
     try {
       const saved = localStorage.getItem('siddur_press_active_module_v1');
@@ -269,7 +273,8 @@ export default function App() {
         saved === 'kaddish' ||
         saved === 'misheberach' ||
         saved === 'britmilah' ||
-        saved === 'chuppah'
+        saved === 'chuppah' ||
+        (saved && isExtraModuleId(saved))
       ) {
         return saved;
       }
@@ -294,6 +299,8 @@ export default function App() {
   const [britMilahResetSignal, setBritMilahResetSignal] = useState<number>(0);
   const [chuppahIsDouble, setChuppahIsDouble] = useState<boolean>(true);
   const [chuppahResetSignal, setChuppahResetSignal] = useState<number>(0);
+  const [extraIsDouble, setExtraIsDouble] = useState<boolean>(false);
+  const [extraResetSignal, setExtraResetSignal] = useState<number>(0);
 
   const [config, setConfig] = useState<CardConfig>(loadSavedConfig);
   const [savedPresets, setSavedPresets] = useState<SavedPreset[]>(loadSavedPresets);
@@ -1121,28 +1128,29 @@ export default function App() {
   const activeFontName =
     HEBREW_FONTS.find((f) => f.id === config.hebrewFont)?.name ?? 'Frank Ruhl Libre';
 
-  const activeSelectionId: ModuleSelectionId =
-    activeModule === 'kiddush'
-      ? 'kiddush'
-      : activeModule === 'hadlakatneirot'
-      ? 'hadlakatneirot'
-      : activeModule === 'birkathamazon'
-      ? 'birkathamazon'
-      : activeModule === 'havdalah'
-      ? 'havdalah'
-      : activeModule === 'kaddish'
-      ? 'kaddish'
-      : activeModule === 'misheberach'
-      ? 'misheberach'
-      : activeModule === 'britmilah'
-      ? 'britmilah'
-      : activeModule === 'chuppah'
-      ? 'chuppah'
-      : config.kidFriendly
-      ? 'kid_friendly'
-      : config.scope === 'birkot_hatorah'
-      ? 'aliyah'
-      : 'bracha';
+  const activeSelectionId: ModuleSelectionId = isExtraModuleId(activeModule)
+    ? activeModule
+    : activeModule === 'kiddush'
+    ? 'kiddush'
+    : activeModule === 'hadlakatneirot'
+    ? 'hadlakatneirot'
+    : activeModule === 'birkathamazon'
+    ? 'birkathamazon'
+    : activeModule === 'havdalah'
+    ? 'havdalah'
+    : activeModule === 'kaddish'
+    ? 'kaddish'
+    : activeModule === 'misheberach'
+    ? 'misheberach'
+    : activeModule === 'britmilah'
+    ? 'britmilah'
+    : activeModule === 'chuppah'
+    ? 'chuppah'
+    : config.kidFriendly
+    ? 'kid_friendly'
+    : config.scope === 'birkot_hatorah'
+    ? 'aliyah'
+    : 'bracha';
 
   const handleSelectModule = useCallback(
     (id: ModuleSelectionId) => {
@@ -1163,7 +1171,9 @@ export default function App() {
   );
 
   const handleResetActiveModule = useCallback(() => {
-    if (activeModule === 'kiddush') {
+    if (isExtraModuleId(activeModule)) {
+      setExtraResetSignal((s) => s + 1);
+    } else if (activeModule === 'kiddush') {
       setKiddushResetSignal((s) => s + 1);
     } else if (activeModule === 'hadlakatneirot') {
       setHadlakatResetSignal((s) => s + 1);
@@ -1184,24 +1194,25 @@ export default function App() {
     }
   }, [activeModule, handleReset]);
 
-  const activeIsDouble =
-    activeModule === 'kiddush'
-      ? kiddushIsDouble
-      : activeModule === 'hadlakatneirot'
-      ? hadlakatIsDouble
-      : activeModule === 'birkathamazon'
-      ? bencherIsDouble
-      : activeModule === 'havdalah'
-      ? havdalahIsDouble
-      : activeModule === 'kaddish'
-      ? kaddishIsDouble
-      : activeModule === 'misheberach'
-      ? miSheberachIsDouble
-      : activeModule === 'britmilah'
-      ? britMilahIsDouble
-      : activeModule === 'chuppah'
-      ? chuppahIsDouble
-      : isDoubleSided;
+  const activeIsDouble = isExtraModuleId(activeModule)
+    ? extraIsDouble
+    : activeModule === 'kiddush'
+    ? kiddushIsDouble
+    : activeModule === 'hadlakatneirot'
+    ? hadlakatIsDouble
+    : activeModule === 'birkathamazon'
+    ? bencherIsDouble
+    : activeModule === 'havdalah'
+    ? havdalahIsDouble
+    : activeModule === 'kaddish'
+    ? kaddishIsDouble
+    : activeModule === 'misheberach'
+    ? miSheberachIsDouble
+    : activeModule === 'britmilah'
+    ? britMilahIsDouble
+    : activeModule === 'chuppah'
+    ? chuppahIsDouble
+    : isDoubleSided;
 
   return (
     <PrintFormatProvider>
@@ -1318,6 +1329,15 @@ export default function App() {
           key={`chuppah-${suiteThemeTick}`}
           resetSignal={chuppahResetSignal}
           onPrintSidesChange={setChuppahIsDouble}
+          uiLang={uiLang}
+          headerLangSync={headerLangSync}
+        />
+      ) : isExtraModuleId(activeModule) ? (
+        <UniversalCardStudio
+          key={`${activeModule}-${suiteThemeTick}`}
+          moduleDef={EXTRA_MODULE_MAP[activeModule]}
+          resetSignal={extraResetSignal}
+          onPrintSidesChange={setExtraIsDouble}
           uiLang={uiLang}
           headerLangSync={headerLangSync}
         />
